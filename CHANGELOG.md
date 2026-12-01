@@ -12,6 +12,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ### Added
 
+- **MiniSpec**: `CheckGiven` — checks, in a Given, the state that Given names: if it does not hold, the scenario fails there as a precondition not met, instead of going on green with a text that is no longer true
 - **MiniSpec**: `.Strict` on `Stub<T>` and `Mock<T>` — a function called with no matching `Setup` raises `EUnconfiguredCall` instead of returning the type's zero, which could pass for a valid result. Procedures are not affected, and in a mock `Expects` does not count as a `Setup`. Without `.Strict` nothing changes
 
 ### Changed

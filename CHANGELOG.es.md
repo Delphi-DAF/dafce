@@ -12,6 +12,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ### Added
 
+- **MiniSpec**: `CheckGiven` — comprueba, en un Given, el estado que ese Given nombra: si no se cumple, el escenario falla ahí como precondición no cumplida, en vez de seguir en verde con un texto que ya no es verdad
 - **MiniSpec**: `.Strict` en `Stub<T>` y `Mock<T>` — una función llamada sin `Setup` que case lanza `EUnconfiguredCall` en vez de devolver el cero del tipo, que podía pasar por un resultado válido. Los procedimientos no se ven afectados, y en un mock `Expects` no cuenta como `Setup`. Sin `.Strict` nada cambia
 
 ### Changed
