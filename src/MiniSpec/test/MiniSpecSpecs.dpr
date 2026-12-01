@@ -31,7 +31,8 @@ uses
   JUnitReport.Feat in 'JUnitReport.Feat.pas',
   JsonReport.Feat in 'JsonReport.Feat.pas',
   GivenState.Feat in 'GivenState.Feat.pas',
-  GherkinComments.Feat in 'GherkinComments.Feat.pas';
+  GherkinComments.Feat in 'GherkinComments.Feat.pas',
+  BackgroundReport.Feat in 'BackgroundReport.Feat.pas';
 
 begin
   ReportMemoryLeaksOnShutdown := True;

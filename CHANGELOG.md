@@ -10,6 +10,10 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **MiniSpec**: the Background of a feature whose scenarios are all inside rules shows in the reports; it ran before each scenario, but no reporter showed it, and the exported `.feature` lost it
+
 ## [2.1.0] - 2026-12-01
 
 ### Added

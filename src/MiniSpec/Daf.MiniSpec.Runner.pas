@@ -916,20 +916,22 @@ begin
   NotifyBeginReport;
 end;
 
-procedure TSpecRunner.Report(Feature: IFeature);
+/// Si algún escenario de la feature, en cualquiera de sus reglas, llegó a ejecutarse.
+function HasFinishedScenario(const Feature: IFeature): Boolean;
 begin
-  var HasFinishedScenario := False;
   for var Rule in Feature.Rules do
     for var Scenario in Rule.Scenarios do
       if Scenario.RunInfo.State = srsFinished then
-      begin
-        HasFinishedScenario := True;
-        Break;
-      end;
+        Exit(True);
+  Result := False;
+end;
+
+procedure TSpecRunner.Report(Feature: IFeature);
+begin
   // Sin escenarios terminados hay dos casos distintos: una feature que el filtro descartó
   // --esa no se imprime-- y una que reventó antes de llegar a ellos. La segunda sí, porque su
   // RunInfo es el único sitio donde consta que existió.
-  if not HasFinishedScenario and not (Feature.RunInfo.Result in [srrFail, srrError]) then
+  if not HasFinishedScenario(Feature) and not (Feature.RunInfo.Result in [srrFail, srrError]) then
     Exit;
 
   Inc(FFeatureCount);
@@ -959,7 +961,13 @@ begin
     end;
 
   if not HasVisitedScenario then
+  begin
+    // La regla implícita guarda el Background de la feature, que prepara los escenarios de todas
+    // sus reglas: si alguno se ejecutó, se informa aunque ella no tenga escenarios propios.
+    if (Rule.Kind = sikImplicitRule) and HasFinishedScenario(Rule.Feature) then
+      Report(Rule.BackGround);
     Exit;
+  end;
 
   // Establecer contexto de Rule actual (solo para Rules explícitas)
   if Rule.Kind = sikRule then
