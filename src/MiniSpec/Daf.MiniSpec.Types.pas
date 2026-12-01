@@ -126,6 +126,13 @@ type
   IRuleBuilder<T: class, constructor> = interface;
 
   IBackgroundBuilder<T: class, constructor> = interface
+    /// <summary>
+    /// Declares a comment (# text) for the next element: the gherkin reporter writes it before
+    /// that element. ._() and .c() are short forms of .Comment().
+    /// </summary>
+    function _(const Text: string): IBackgroundBuilder<T>;
+    function c(const Text: string): IBackgroundBuilder<T>;
+    function Comment(const Text: string): IBackgroundBuilder<T>;
     function Given(const Desc: string): IBackgroundBuilder<T>; overload;
     function Given(const Desc: string; Step: TStepProc<T>): IBackgroundBuilder<T>; overload;
     function Given(const Desc: string; const Table: TDataTable): IBackgroundBuilder<T>; overload;
@@ -148,6 +155,13 @@ type
   end;
 
   IFeatureBuilder<T: class, constructor> = interface
+    /// <summary>
+    /// Declares a comment (# text) for the next element: the gherkin reporter writes it before
+    /// that element. ._() and .c() are short forms of .Comment().
+    /// </summary>
+    function _(const Text: string): IFeatureBuilder<T>;
+    function c(const Text: string): IFeatureBuilder<T>;
+    function Comment(const Text: string): IFeatureBuilder<T>;
     /// <summary>
     /// Sets the category name for filtering with C:.
     /// </summary>
@@ -181,6 +195,13 @@ type
   /// para volver a Feature, o escribir los scenarios sin Rule al principio.
   /// </remarks>
   IRuleBuilder<T: class, constructor> = interface
+    /// <summary>
+    /// Declares a comment (# text) for the next element: the gherkin reporter writes it before
+    /// that element. ._() and .c() are short forms of .Comment().
+    /// </summary>
+    function _(const Text: string): IRuleBuilder<T>;
+    function c(const Text: string): IRuleBuilder<T>;
+    function Comment(const Text: string): IRuleBuilder<T>;
     function Background: IBackgroundBuilder<T>;
     function Scenario(const Description: string): IScenarioBuilder<T>;
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
@@ -196,6 +217,13 @@ type
   end;
 
   IScenarioBuilder<T: class, constructor> = interface
+    /// <summary>
+    /// Declares a comment (# text) for the next element: the gherkin reporter writes it before
+    /// that element. ._() and .c() are short forms of .Comment().
+    /// </summary>
+    function _(const Text: string): IScenarioBuilder<T>;
+    function c(const Text: string): IScenarioBuilder<T>;
+    function Comment(const Text: string): IScenarioBuilder<T>;
     function Given(const Desc: string): IScenarioBuilder<T>; overload;
     function Given(const Desc: string; Step: TStepProc<T>): IScenarioBuilder<T>; overload;
     function Given(const Desc: string; const Table: TDataTable): IScenarioBuilder<T>; overload;
@@ -227,6 +255,13 @@ type
   end;
 
   IScenarioOutlineBuilder<T: class, constructor> = interface
+    /// <summary>
+    /// Declares a comment (# text) for the next element: the gherkin reporter writes it before
+    /// that element. ._() and .c() are short forms of .Comment().
+    /// </summary>
+    function _(const Text: string): IScenarioOutlineBuilder<T>;
+    function c(const Text: string): IScenarioOutlineBuilder<T>;
+    function Comment(const Text: string): IScenarioOutlineBuilder<T>;
     function Given(const Desc: string): IScenarioOutlineBuilder<T>; overload;
     function Given(const Desc: string; Step: TStepProc<T>): IScenarioOutlineBuilder<T>; overload;
     function Given(const Desc: string; const Table: TDataTable): IScenarioOutlineBuilder<T>; overload;
@@ -302,6 +337,11 @@ type
     /// Called by Scenario/Example when execution completes.
     /// </summary>
     procedure IncCount(Kind: TResultKind);
+    /// <summary>
+    /// The comments written before this item in its .feature, one per line and without the #.
+    /// </summary>
+    function GetComments: TArray<string>;
+    procedure AddComments(const Lines: TArray<string>);
     property Kind: TSpecItemKind read GetKind;
     property Parent: ISpecItem read GetParent;
     property Description: string read GetDescription;
@@ -318,12 +358,20 @@ type
     /// Calculated as Parent.Level + 1, with Feature being level 0.
     /// </summary>
     property Level: Byte read GetLevel;
+    property Comments: TArray<string> read GetComments;
   end;
 
   IScenarioStep = interface(ISpecItem)
     ['{3F16A9FA-0F64-4B4C-985F-D09087DD7404}']
     function GetDataTable: TDataTableObj;
+    function GetWrittenAs: TSpecItemKind;
+    procedure SetWrittenAs(const Value: TSpecItemKind);
     property DataTable: TDataTableObj read GetDataTable;
+    /// <summary>
+    /// The keyword the step was written with: sikAnd or sikBut when it followed another step,
+    /// and its Kind otherwise. Kind says what the step is; this, how to write it back.
+    /// </summary>
+    property WrittenAs: TSpecItemKind read GetWrittenAs write SetWrittenAs;
   end;
 
   /// <summary>
@@ -376,6 +424,9 @@ type
     ['{7A8E3F21-B4C5-4D89-9E6A-1F2C3D4E5A6B}']
     function GetHeaders: TArray<string>;
     function GetExamples: TList<IScenario>;
+    /// <summary>The comments written before its Examples.</summary>
+    function GetExamplesComments: TArray<string>;
+    procedure AddExamplesComments(const Lines: TArray<string>);
     property Headers: TArray<string> read GetHeaders;
     property Examples: TList<IScenario> read GetExamples;
   end;
@@ -384,6 +435,13 @@ type
 
   IFeature = interface(ISpecItem)
     ['{025FBE2B-E0B2-47D2-B50A-65A381F119AC}']
+    /// <summary>
+    /// A comment declared with no element after it yet: the next element declared takes it, and
+    /// the ones left over are written at the end of the feature.
+    /// </summary>
+    procedure AddPendingComment(const Text: string);
+    function TakePendingComments: TArray<string>;
+    function GetPendingComments: TArray<string>;
     function GetTitle: string;
     function GetNarrative: string;
     function GetCategory: string;
@@ -545,6 +603,7 @@ type
   TSpecItem = class(TInterfacedObject, ISpecItem)
   strict private
     FTags: TSpecTags;
+    FComments: TArray<string>;
     FDescription: string;
     function PlaceHolder(Template, PHName, PHValue: string): string;
     procedure ExpandPlaceholders(const World: TObject);
@@ -564,6 +623,8 @@ type
     procedure SetParent(const Value: ISpecItem);
   public
     constructor Create(const Kind: TSpecItemKind; const Parent: ISpecItem; const Description: string);
+    function GetComments: TArray<string>;
+    procedure AddComments(const Lines: TArray<string>);
     destructor Destroy;override;
     procedure Run(World: TObject);virtual;
     procedure MarkAsPending;
@@ -584,7 +645,10 @@ type
     FProc: TStepProc<T>;
     FDataTable: TDataTableObj;
     FDeclaredPending: Boolean;
+    FWrittenAs: TSpecItemKind;
     function GetDataTable: TDataTableObj;
+    function GetWrittenAs: TSpecItemKind;
+    procedure SetWrittenAs(const Value: TSpecItemKind);
   protected
   public
     constructor Create(const Kind: TSpecItemKind; const Parent: ISpecItem; const Description: string; const Proc: TStepProc<T>); overload;
@@ -686,8 +750,12 @@ type
   strict private
     FHeaders: TArray<string>;
     FExamples: TList<IScenario>;
+    FExamplesComments: TArray<string>;
     function GetHeaders: TArray<string>;
     function GetExamples: TList<IScenario>;
+    function GetExamplesComments: TArray<string>;
+  public
+    procedure AddExamplesComments(const Lines: TArray<string>);
   public
     constructor Create(const ARule: IRule; const Description: string; const Headers: TArray<string>);
     destructor Destroy; override;
@@ -713,6 +781,7 @@ type
     FAfterHooks: TList<IHook>;
     FContextCreator: TFunc<TObject>;  // Creador del FeatureContext (si se usa UseFeatureContext)
     FFeatureContext: TObject;  // Instancia del FeatureContext
+    FPendingComments: TArray<string>;
     function GetTitle: string;
     function GetNarrative: string;
     function GetCategory: string;
@@ -739,6 +808,9 @@ type
     property Rules: TList<IRule> read GetRules;
     property BeforeHooks: TList<IHook> read GetBeforeHooks;
     property AfterHooks: TList<IHook> read GetAfterHooks;
+    procedure AddPendingComment(const Text: string);
+    function TakePendingComments: TArray<string>;
+    function GetPendingComments: TArray<string>;
     property ImplicitRule: IRule read FImplicitRule;  // Solo para builders
     procedure SetContextCreator(const Creator: TFunc<TObject>);  // Para builders
   end;
@@ -1041,6 +1113,16 @@ begin
     FTags.AddFrom(Description);
 end;
 
+function TSpecItem.GetComments: TArray<string>;
+begin
+  Result := FComments;
+end;
+
+procedure TSpecItem.AddComments(const Lines: TArray<string>);
+begin
+  FComments := FComments + Lines;
+end;
+
 function TSpecItem.GetKind: TSpecItemKind;
 begin
   Result := FKind;
@@ -1203,6 +1285,7 @@ begin
   inherited Create(Kind, Parent, Description);
   FProc := Proc;
   FDataTable := nil;
+  FWrittenAs := Kind;
 end;
 
 constructor TScenarioStep<T>.Create(const Kind: TSpecItemKind; const Parent: ISpecItem; const Description: string; const Proc: TStepProc<T>; const ADataTable: TDataTable);
@@ -1213,6 +1296,17 @@ begin
     FDataTable := TDataTableObj.Create(ADataTable)
   else
     FDataTable := nil;
+  FWrittenAs := Kind;
+end;
+
+function TScenarioStep<T>.GetWrittenAs: TSpecItemKind;
+begin
+  Result := FWrittenAs;
+end;
+
+procedure TScenarioStep<T>.SetWrittenAs(const Value: TSpecItemKind);
+begin
+  FWrittenAs := Value;
 end;
 
 destructor TScenarioStep<T>.Destroy;
@@ -1677,6 +1771,16 @@ begin
   Result := FExamples;
 end;
 
+function TScenarioOutline<T>.GetExamplesComments: TArray<string>;
+begin
+  Result := FExamplesComments;
+end;
+
+procedure TScenarioOutline<T>.AddExamplesComments(const Lines: TArray<string>);
+begin
+  FExamplesComments := FExamplesComments + Lines;
+end;
+
 procedure TScenarioOutline<T>.AddExample(const Example: IScenario);
 begin
   FExamples.Add(Example);
@@ -1811,6 +1915,22 @@ end;
 procedure TFeature<T>.SetCategory(const Value: string);
 begin
   FCategory := Value;
+end;
+
+procedure TFeature<T>.AddPendingComment(const Text: string);
+begin
+  FPendingComments := FPendingComments + [Text];
+end;
+
+function TFeature<T>.TakePendingComments: TArray<string>;
+begin
+  Result := FPendingComments;
+  FPendingComments := nil;
+end;
+
+function TFeature<T>.GetPendingComments: TArray<string>;
+begin
+  Result := FPendingComments;
 end;
 
 constructor TFeature<T>.Create(const Description: string);

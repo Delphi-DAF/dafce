@@ -13,11 +13,16 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Added
 
 - **MiniSpec**: `CheckGiven` — checks, in a Given, the state that Given names: if it does not hold, the scenario fails there as a precondition not met, instead of going on green with a text that is no longer true
+- **MiniSpec**: comments in the exported `.feature` — `._()`, `.c()` and `.Comment()` declare a `#` comment for the element that comes next, and `Comment()` the ones before `Feature`; the `gherkin` reporter writes them back in their place
 - **MiniSpec**: `.Strict` on `Stub<T>` and `Mock<T>` — a function called with no matching `Setup` raises `EUnconfiguredCall` instead of returning the type's zero, which could pass for a valid result. Procedures are not affected, and in a mock `Expects` does not count as a `Setup`. Without `.Strict` nothing changes
 
 ### Changed
 
 - **MiniSpec**: the errors of a filter or tag expression come in English, like the rest of the runner's messages. A script that matched the Spanish text no longer finds it
+
+### Fixed
+
+- **MiniSpec**: the `gherkin` reporter writes `And` and `But` as they were declared; it wrote them with the keyword of the step they followed
 
 
 ## [2.0.0] - 2026-10-26

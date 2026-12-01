@@ -22,6 +22,8 @@ type
     FOutputDir: string;
     FFilesWritten: TStringList;
     FSuiteTitle: string;
+    FCurrentFeature: IFeature;
+    procedure AddComments(const Lines: TArray<string>);
     procedure AddLine(const Text: string);
     procedure AddTags(const Tags: TSpecTags);
     function GetGherkinKeyword(Kind: TSpecItemKind): string;
@@ -85,6 +87,14 @@ begin
   FLines.Add(StringOfChar(' ', FIndent * 2) + Text);
 end;
 
+procedure TGherkinReporter.AddComments(const Lines: TArray<string>);
+var
+  Line: string;
+begin
+  for Line in Lines do
+    AddLine('# ' + Line);
+end;
+
 procedure TGherkinReporter.AddTags(const Tags: TSpecTags);
 var
   TagArray: TArray<string>;
@@ -105,6 +115,8 @@ begin
     sikGiven: Result := 'Given';
     sikWhen: Result := 'When';
     sikThen: Result := 'Then';
+    sikAnd: Result := 'And';
+    sikBut: Result := 'But';
   else
     Result := '';
   end;
@@ -149,6 +161,13 @@ var
 begin
   if (FCurrentFeatureName = '') or (FLines.Count = 0) then
     Exit;
+  // Los comentarios que no tuvieron elemento detras van al final de la feature.
+  if Assigned(FCurrentFeature) then
+  begin
+    FIndent := 1;
+    AddComments(FCurrentFeature.GetPendingComments);
+    FCurrentFeature := nil;
+  end;
   FileName := SanitizeFileName(FCurrentFeatureName) + '.feature';
   FilePath := TPath.Combine(FOutputDir, FileName);
   TFile.WriteAllText(FilePath, FLines.Text, TEncoding.UTF8);
@@ -285,10 +304,12 @@ begin
       if Supports(Item, IFeature, Feature) then
       begin
         FCurrentFeatureName := Feature.Title;
+        FCurrentFeature := Feature;
         FIndent := 0;
         // Add suite comment if available
         if not FSuiteTitle.IsEmpty then
           AddLine('# Suite: ' + FSuiteTitle);
+        AddComments(Item.Comments);
         AddTags(Item.Tags);
         AddLine('Feature: ' + Feature.Title);
         if Feature.Narrative <> '' then
@@ -306,12 +327,14 @@ begin
     sikRule: begin
       FIndent := 1;
       AddLine('');
+      AddComments(Item.Comments);
       AddTags(Item.Tags);
       AddLine('Rule: ' + Item.Description);
       FIndent := 2;
     end;
 
     sikBackground: begin
+      AddComments(Item.Comments);
       AddLine('Background:' + ResultComment(Item));
       FIndent := 2;
     end;
@@ -319,6 +342,7 @@ begin
     sikScenario: begin
       FIndent := 1;
       AddLine('');
+      AddComments(Item.Comments);
       AddTags(Item.Tags);
       AddLine('Scenario: ' + Item.Description + ResultComment(Item));
       FIndent := 2;
@@ -328,8 +352,12 @@ begin
 
     sikGiven, sikWhen, sikThen: begin
       var Step: IScenarioStep;
-      AddLine(GetGherkinKeyword(Item.Kind) + ' ' + Item.Description + ResultComment(Item, Context.GetErrorDetail(Item.RunInfo)));
-      if Supports(Item, IScenarioStep, Step) and Assigned(Step.DataTable) then
+      var WrittenAs := Item.Kind;
+      if Supports(Item, IScenarioStep, Step) then
+        WrittenAs := Step.WrittenAs;
+      AddComments(Item.Comments);
+      AddLine(GetGherkinKeyword(WrittenAs) + ' ' + Item.Description + ResultComment(Item, Context.GetErrorDetail(Item.RunInfo)));
+      if Assigned(Step) and Assigned(Step.DataTable) then
       begin
         Inc(FIndent);
         WriteDataTable(Step.DataTable);
@@ -345,18 +373,29 @@ var
 begin
   FIndent := 1;
   AddLine('');
+  AddComments((Outline as ISpecItem).Comments);
   AddTags((Outline as ISpecItem).Tags);
   AddLine('Scenario Outline: ' + Outline.Description + ResultComment(Outline as ISpecItem));
   FIndent := 2;
 
   for Step in Outline.StepsGiven do
-    AddLine(GetGherkinKeyword(Step.Kind) + ' ' + RestorePlaceholders(Step.Description));
+  begin
+    AddComments(Step.Comments);
+    AddLine(GetGherkinKeyword(Step.WrittenAs) + ' ' + RestorePlaceholders(Step.Description));
+  end;
   for Step in Outline.StepsWhen do
-    AddLine(GetGherkinKeyword(Step.Kind) + ' ' + RestorePlaceholders(Step.Description));
+  begin
+    AddComments(Step.Comments);
+    AddLine(GetGherkinKeyword(Step.WrittenAs) + ' ' + RestorePlaceholders(Step.Description));
+  end;
   for Step in Outline.StepsThen do
-    AddLine(GetGherkinKeyword(Step.Kind) + ' ' + RestorePlaceholders(Step.Description));
+  begin
+    AddComments(Step.Comments);
+    AddLine(GetGherkinKeyword(Step.WrittenAs) + ' ' + RestorePlaceholders(Step.Description));
+  end;
 
   AddLine('');
+  AddComments(Outline.GetExamplesComments);
   AddLine('Examples:');
   FIndent := 3;
   WriteExamplesTable(Context, Outline);

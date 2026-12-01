@@ -121,6 +121,10 @@ function ExpectException(const Capture: TCapturedRaise): TExpectException; overl
 /// Use in Then step: ExpectException(Raised).ToBe(EDivByZero)
 /// </summary>
 function Raised: TCapturedRaise;
+/// <summary>
+/// A comment before a feature, written back as # text: Comment('...').Feature('''...''').
+/// </summary>
+function Comment(const Text: string): TFeatureComments;
 function Feature(const Description: string): TFeatureBuilder;overload;
 /// Declara la feature en la suite indicada en vez de en la del proceso. Es la via por la que una
 /// spec monta un arbol para una ejecucion anidada sin que aparezca en la suite que la ejecuta.
@@ -215,6 +219,11 @@ begin
   if not Assigned(Scenario) then
     raise TExpect.Fail('Raised called outside of a scenario context');
   Result := Scenario.ConsumeCapturedRaise;
+end;
+
+function Comment(const Text: string): TFeatureComments;
+begin
+  Result := TFeatureComments.Start(Text);
 end;
 
 function Feature(const Description: string): TFeatureBuilder;

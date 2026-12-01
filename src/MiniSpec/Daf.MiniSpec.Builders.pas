@@ -27,6 +27,9 @@ type
     function Scenario(const Description: string): IScenarioBuilder<T>;overload;
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
     function Rule(const Description: string): IRuleBuilder<T>;
+    function _(const Text: string): IFeatureBuilder<T>;
+    function c(const Text: string): IFeatureBuilder<T>;
+    function Comment(const Text: string): IFeatureBuilder<T>;
     property Feature: TFeature<T> read FFeature;  // Para configuración desde TFeatureBuilder
   end;
 
@@ -38,13 +41,28 @@ type
     /// fichero de specs; con ella, a la de una ejecucion anidada.
     FSuite: ISpecSuite;
     FContextCreator: TFunc<TObject>;  // Creador del FeatureContext (si se usa UseFeatureContext)
+    FComments: TArray<string>;
   public
-    constructor Create(const Description: string; const Suite: ISpecSuite = nil);
+    constructor Create(const Description: string; const Suite: ISpecSuite = nil; const Comments: TArray<string> = nil);
     function Category(AClass: TClass): TFeatureBuilder;
     /// <summary>Define un contexto compartido para toda la Feature. Debe invocarse antes de UseWorld.</summary>
     function UseFeatureContext<T: class, constructor>: TFeatureBuilder;
     /// <summary>Define el tipo de contexto (World) para los escenarios de esta Feature</summary>
     function UseWorld<T: class, constructor>: IFeatureBuilder<T>;
+  end;
+
+  /// <summary>
+  /// The comments before a feature: Comment('...').Comment('...').Feature('''...'''). Only another
+  /// Comment or the Feature can follow.
+  /// </summary>
+  TFeatureComments = record
+  strict private
+    FLines: TArray<string>;
+  public
+    class function Start(const Text: string): TFeatureComments; static;
+    function Comment(const Text: string): TFeatureComments;
+    function Feature(const Description: string): TFeatureBuilder; overload;
+    function Feature(const Description: string; const Suite: ISpecSuite): TFeatureBuilder; overload;
   end;
 
   TBackgroundBuilder<T: class, constructor> = class(TInterfacedObject, IBackgroundBuilder<T>)
@@ -53,6 +71,7 @@ type
     FRule: TRule<T>;  // Siempre es una Rule (explícita o implícita)
     class procedure NoActionStep(World: T); static;
     function CreateBindingStep(Kind: TStepKind; const Desc: string): TStepProc<T>;
+    procedure CommentLastStep;
   public
     constructor Create(const ARule: IRule);
     function Given(const Desc: string): IBackgroundBuilder<T>; overload;
@@ -65,6 +84,9 @@ type
     function But(const Desc: string; Step: TStepProc<T>): IBackgroundBuilder<T>; overload;
     function Pending: IBackgroundBuilder<T>;
     function NoAction: IBackgroundBuilder<T>;
+    function _(const Text: string): IBackgroundBuilder<T>;
+    function c(const Text: string): IBackgroundBuilder<T>;
+    function Comment(const Text: string): IBackgroundBuilder<T>;
     function Scenario(const Description: string): IScenarioBuilder<T>;overload;
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
     function Rule(const Description: string): IRuleBuilder<T>;
@@ -77,6 +99,8 @@ type
     FLastTable: TDataTable;
     FRule: TRule<T>;  // Siempre es una Rule (explícita o implícita)
     class procedure NoActionStep(World: T); static;
+    procedure MarkLastStep(const WrittenAs: TSpecItemKind);
+    procedure CommentLastStep;
   private
     class function CreateBindingStep(Kind: TStepKind; const Desc: string): TStepProc<T>; static;
   public
@@ -101,6 +125,9 @@ type
     function But(const Desc: string; const Table: TDataTable; Step: TStepProc<T>): IScenarioBuilder<T>; overload;
     function Pending: IScenarioBuilder<T>;
     function NoAction: IScenarioBuilder<T>;
+    function _(const Text: string): IScenarioBuilder<T>;
+    function c(const Text: string): IScenarioBuilder<T>;
+    function Comment(const Text: string): IScenarioBuilder<T>;
 
     function Scenario(const Description: string): IScenarioBuilder<T>;overload;
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
@@ -128,6 +155,7 @@ type
       const HeaderStrings: TArray<string>; const CurrentRow: TArray<TValue>);
     function GetFeature: TFeature<T>;
     class procedure NoActionStep(World: T); static;
+    procedure MarkLastStep(const WrittenAs: TSpecItemKind);
     function CreateBindingStep(Kind: TStepKind; const Desc: string): TStepProc<T>;
   public
     constructor Create(const ARule: IRule; const Desc: string);
@@ -151,6 +179,9 @@ type
     function Pending: IScenarioOutlineBuilder<T>;
     function NoAction: IScenarioOutlineBuilder<T>;
     function Examples(const Table: TExamplesTable): IRuleBuilder<T>;
+    function _(const Text: string): IScenarioOutlineBuilder<T>;
+    function c(const Text: string): IScenarioOutlineBuilder<T>;
+    function Comment(const Text: string): IScenarioOutlineBuilder<T>;
     function Scenario(const Description: string): IScenarioBuilder<T>;
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
     function Rule(const Description: string): IRuleBuilder<T>;
@@ -177,6 +208,14 @@ type
     function ScenarioOutline(const Description: string): IScenarioOutlineBuilder<T>;
     function Rule(const Description: string): IRuleBuilder<T>;  // Requerido por IFeatureBuilder
     function EndRule: IFeatureBuilder<T>;  // Vuelve a Feature (IRuleBuilder)
+    function _(const Text: string): IRuleBuilder<T>;
+    function c(const Text: string): IRuleBuilder<T>;
+    function Comment(const Text: string): IRuleBuilder<T>;
+    // IFeatureBuilder: los mismos comentarios, devolviendo la Feature.
+    function IFeatureBuilder<T>._ = FeatureComment;
+    function IFeatureBuilder<T>.c = FeatureComment;
+    function IFeatureBuilder<T>.Comment = FeatureComment;
+    function FeatureComment(const Text: string): IFeatureBuilder<T>;
   end;
 
 implementation
@@ -234,6 +273,22 @@ begin
   Result := Self;
 end;
 
+function TFeatureBuilder<T>._(const Text: string): IFeatureBuilder<T>;
+begin
+  FFeature.AddPendingComment(Text);
+  Result := Self;
+end;
+
+function TFeatureBuilder<T>.c(const Text: string): IFeatureBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TFeatureBuilder<T>.Comment(const Text: string): IFeatureBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
 function TFeatureBuilder<T>.Background: IBackgroundBuilder<T>;
 begin
   // Delegar a la Rule implícita
@@ -259,12 +314,13 @@ end;
 
 { TFeatureBuilder }
 
-constructor TFeatureBuilder.Create(const Description: string; const Suite: ISpecSuite);
+constructor TFeatureBuilder.Create(const Description: string; const Suite: ISpecSuite; const Comments: TArray<string>);
 begin
   inherited Create;
   FDescription := Description;
   FCategory := '';
   FSuite := Suite;
+  FComments := Comments;
 end;
 
 function TFeatureBuilder.Category(AClass: TClass): TFeatureBuilder;
@@ -300,8 +356,31 @@ begin
   // Si se configuró un FeatureContext, pasarlo a la Feature
   if Assigned(FContextCreator) then
     Builder.Feature.SetContextCreator(FContextCreator);
+  Builder.Feature.AddComments(FComments);
   Result := Builder;
   Free;
+end;
+
+{ TFeatureComments }
+
+class function TFeatureComments.Start(const Text: string): TFeatureComments;
+begin
+  Result.FLines := [Text];
+end;
+
+function TFeatureComments.Comment(const Text: string): TFeatureComments;
+begin
+  Result.FLines := FLines + [Text];
+end;
+
+function TFeatureComments.Feature(const Description: string): TFeatureBuilder;
+begin
+  Result := TFeatureBuilder.Create(Description, nil, FLines);
+end;
+
+function TFeatureComments.Feature(const Description: string; const Suite: ISpecSuite): TFeatureBuilder;
+begin
+  Result := TFeatureBuilder.Create(Description, Suite, FLines);
 end;
 
 { TBackgroundBuilder<T> }
@@ -312,6 +391,7 @@ begin
   FRule := TRule<T>(ARule);
   FBackground := TBackground<T>.Create(FRule.Feature);
   FRule.BackGround := FBackground;
+  FBackground.AddComments(FRule.Feature.TakePendingComments);
 end;
 
 class procedure TBackgroundBuilder<T>.NoActionStep(World: T);
@@ -350,6 +430,7 @@ end;
 function TBackgroundBuilder<T>.Given(const Desc: string; Step: TStepProc<T>): IBackgroundBuilder<T>;
 begin
   FBackground.Given(Desc, Step);
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -361,29 +442,56 @@ end;
 function TBackgroundBuilder<T>.Given(const Desc: string; const Table: TDataTable; Step: TStepProc<T>): IBackgroundBuilder<T>;
 begin
   FBackground.Given(Desc, Table, Step);
+  CommentLastStep;
   Result := Self;
 end;
 
 function TBackgroundBuilder<T>.&And(const Desc: string): IBackgroundBuilder<T>;
 begin
-  Result := Given(Desc);
+  Result := &And(Desc, CreateBindingStep(skGiven, Desc));
 end;
 
 function TBackgroundBuilder<T>.&And(const Desc: string; Step: TStepProc<T>): IBackgroundBuilder<T>;
 begin
   FBackground.Given(Desc, Step);
+  FBackground.StepsGiven.Last.WrittenAs := sikAnd;
+  CommentLastStep;
   Result := Self;
 end;
 
 function TBackgroundBuilder<T>.But(const Desc: string): IBackgroundBuilder<T>;
 begin
-  Result := Given(Desc);
+  Result := But(Desc, CreateBindingStep(skGiven, Desc));
 end;
 
 function TBackgroundBuilder<T>.But(const Desc: string; Step: TStepProc<T>): IBackgroundBuilder<T>;
 begin
   FBackground.Given(Desc, Step);
+  FBackground.StepsGiven.Last.WrittenAs := sikBut;
+  CommentLastStep;
   Result := Self;
+end;
+
+function TBackgroundBuilder<T>._(const Text: string): IBackgroundBuilder<T>;
+begin
+  FRule.Feature.AddPendingComment(Text);
+  Result := Self;
+end;
+
+function TBackgroundBuilder<T>.c(const Text: string): IBackgroundBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TBackgroundBuilder<T>.Comment(const Text: string): IBackgroundBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+procedure TBackgroundBuilder<T>.CommentLastStep;
+begin
+  if FBackground.StepsGiven.Count > 0 then
+    FBackground.StepsGiven.Last.AddComments(FRule.Feature.TakePendingComments);
 end;
 
 function TBackgroundBuilder<T>.Pending: IBackgroundBuilder<T>;
@@ -425,6 +533,7 @@ begin
   // Crear escenario con Rule como parent para correcta navegación del contexto
   FScenario := TScenario<T>.Create(ARule, Description);
   FRule.Scenarios.Add(FScenario);
+  FScenario.AddComments(FRule.Feature.TakePendingComments);
 end;
 
 class procedure TScenarioBuilder<T>.NoActionStep(World: T);
@@ -479,6 +588,7 @@ begin
   FScenario.Given(Desc, Step);
   FLastStep := lskGiven;
   FLastTable := nil;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -492,6 +602,7 @@ begin
   FScenario.Given(Desc, Table, Step);
   FLastStep := lskGiven;
   FLastTable := Table;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -505,6 +616,7 @@ begin
   FScenario.When(Desc, Step);
   FLastStep := lskWhen;
   FLastTable := nil;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -513,6 +625,7 @@ begin
   FScenario.When(Desc, Table, Step);
   FLastStep := lskWhen;
   FLastTable := Table;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -526,6 +639,7 @@ begin
   FScenario.&Then(Desc, Step);
   FLastStep := lskThen;
   FLastTable := nil;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -534,6 +648,7 @@ begin
   FScenario.&Then(Desc, Table, Step);
   FLastStep := lskThen;
   FLastTable := Table;
+  CommentLastStep;
   Result := Self;
 end;
 
@@ -560,6 +675,7 @@ begin
   else
     raise Exception.Create('And must follow Given, When or Then');
   end;
+  MarkLastStep(sikAnd);
   Result := Self;
 end;
 
@@ -572,6 +688,7 @@ begin
   else
     raise Exception.Create('And must follow Given, When or Then');
   end;
+  MarkLastStep(sikAnd);
   Result := Self;
 end;
 
@@ -598,6 +715,7 @@ begin
   else
     raise Exception.Create('But must follow Given, When or Then');
   end;
+  MarkLastStep(sikBut);
   Result := Self;
 end;
 
@@ -610,7 +728,55 @@ begin
   else
     raise Exception.Create('But must follow Given, When or Then');
   end;
+  MarkLastStep(sikBut);
   Result := Self;
+end;
+
+procedure TScenarioBuilder<T>.MarkLastStep(const WrittenAs: TSpecItemKind);
+var
+  Steps: TList<IScenarioStep>;
+begin
+  case FLastStep of
+    lskGiven: Steps := FScenario.StepsGiven;
+    lskWhen:  Steps := FScenario.StepsWhen;
+    lskThen:  Steps := FScenario.StepsThen;
+  else
+    Steps := nil;
+  end;
+  if Assigned(Steps) and (Steps.Count > 0) then
+    Steps.Last.WrittenAs := WrittenAs;
+  CommentLastStep;
+end;
+
+procedure TScenarioBuilder<T>.CommentLastStep;
+var
+  Steps: TList<IScenarioStep>;
+begin
+  case FLastStep of
+    lskGiven: Steps := FScenario.StepsGiven;
+    lskWhen:  Steps := FScenario.StepsWhen;
+    lskThen:  Steps := FScenario.StepsThen;
+  else
+    Steps := nil;
+  end;
+  if Assigned(Steps) and (Steps.Count > 0) then
+    Steps.Last.AddComments(FRule.Feature.TakePendingComments);
+end;
+
+function TScenarioBuilder<T>._(const Text: string): IScenarioBuilder<T>;
+begin
+  FRule.Feature.AddPendingComment(Text);
+  Result := Self;
+end;
+
+function TScenarioBuilder<T>.c(const Text: string): IScenarioBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TScenarioBuilder<T>.Comment(const Text: string): IScenarioBuilder<T>;
+begin
+  Result := _(Text);
 end;
 
 function TScenarioBuilder<T>.Pending: IScenarioBuilder<T>;
@@ -665,6 +831,7 @@ begin
   FStepsThen := TObjectList<TScenarioStep<T>>.Create;
   FLastStep := lskNone;
   FOutline := TScenarioOutline<T>.Create(FRule, FDescription, nil);
+  FOutline.AddComments(FRule.Feature.TakePendingComments);
 end;
 
 procedure TScenarioOutlineBuilder<T>.AddToOutline(Kind: TStepKind; const Desc: string; Step: TStepProc<T>;
@@ -680,6 +847,16 @@ begin
     skWhen:  FOutline.When(Desc, Table, Proc);
     skThen:  FOutline.&Then(Desc, Table, Proc);
   end;
+  var Steps: TList<IScenarioStep>;
+  case Kind of
+    skGiven: Steps := FOutline.StepsGiven;
+    skWhen:  Steps := FOutline.StepsWhen;
+    skThen:  Steps := FOutline.StepsThen;
+  else
+    Steps := nil;
+  end;
+  if Assigned(Steps) and (Steps.Count > 0) then
+    Steps.Last.AddComments(GetFeature.TakePendingComments);
 end;
 
 function TScenarioOutlineBuilder<T>.OutlineSteps(Kind: TLastStepKind): TList<IScenarioStep>;
@@ -704,6 +881,29 @@ begin
   FStepsWhen.Free;
   FStepsThen.Free;
   inherited;
+end;
+
+procedure TScenarioOutlineBuilder<T>.MarkLastStep(const WrittenAs: TSpecItemKind);
+begin
+  var Steps := OutlineSteps(FLastStep);
+  if Assigned(Steps) and (Steps.Count > 0) then
+    Steps.Last.WrittenAs := WrittenAs;
+end;
+
+function TScenarioOutlineBuilder<T>._(const Text: string): IScenarioOutlineBuilder<T>;
+begin
+  GetFeature.AddPendingComment(Text);
+  Result := Self;
+end;
+
+function TScenarioOutlineBuilder<T>.c(const Text: string): IScenarioOutlineBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TScenarioOutlineBuilder<T>.Comment(const Text: string): IScenarioOutlineBuilder<T>;
+begin
+  Result := _(Text);
 end;
 
 class procedure TScenarioOutlineBuilder<T>.NoActionStep(World: T);
@@ -830,6 +1030,7 @@ begin
   else
     raise Exception.Create('And must follow Given, When or Then');
   end;
+  MarkLastStep(sikAnd);
   Result := Self;
 end;
 
@@ -851,6 +1052,7 @@ begin
   else
     raise Exception.Create('And must follow Given, When or Then');
   end;
+  MarkLastStep(sikAnd);
   Result := Self;
 end;
 
@@ -878,6 +1080,7 @@ begin
   else
     raise Exception.Create('But must follow Given, When or Then');
   end;
+  MarkLastStep(sikBut);
   Result := Self;
 end;
 
@@ -899,6 +1102,7 @@ begin
   else
     raise Exception.Create('But must follow Given, When or Then');
   end;
+  MarkLastStep(sikBut);
   Result := Self;
 end;
 
@@ -1002,6 +1206,9 @@ function TScenarioOutlineBuilder<T>.Examples(const Table: TExamplesTable): IRule
 begin
   if Length(Table) < 2 then
     raise Exception.Create('Examples must include headers and at least one data row.');
+  // Los comentarios pendientes son de Examples: se toman antes de que los steps que se copian a
+  // cada fila se los lleven.
+  FOutline.AddExamplesComments(GetFeature.TakePendingComments);
 
   var Headers := Table[0];
   // Construir array de strings para headers
@@ -1066,6 +1273,7 @@ begin
   FFeature := AFeature;
   FRule := TRule<T>.Create(AFeature, Description);
   AFeature.Rules.Add(FRule);
+  FRule.AddComments(AFeature.TakePendingComments);
 end;
 
 constructor TRuleBuilder<T>.Create(const ARule: TRule<T>);
@@ -1104,6 +1312,28 @@ end;
 function TRuleBuilder<T>.After(const Description: string; Hook: THookProc): IFeatureBuilder<T>;
 begin
   FFeature.AfterHooks.Add(THook.Create(sikAfter, FFeature, Description, Hook));
+  Result := Self;
+end;
+
+function TRuleBuilder<T>._(const Text: string): IRuleBuilder<T>;
+begin
+  FRule.Feature.AddPendingComment(Text);
+  Result := Self;
+end;
+
+function TRuleBuilder<T>.c(const Text: string): IRuleBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TRuleBuilder<T>.Comment(const Text: string): IRuleBuilder<T>;
+begin
+  Result := _(Text);
+end;
+
+function TRuleBuilder<T>.FeatureComment(const Text: string): IFeatureBuilder<T>;
+begin
+  FRule.Feature.AddPendingComment(Text);
   Result := Self;
 end;
 

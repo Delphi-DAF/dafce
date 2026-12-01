@@ -13,11 +13,16 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Added
 
 - **MiniSpec**: `CheckGiven` — comprueba, en un Given, el estado que ese Given nombra: si no se cumple, el escenario falla ahí como precondición no cumplida, en vez de seguir en verde con un texto que ya no es verdad
+- **MiniSpec**: comentarios en el `.feature` exportado — `._()`, `.c()` y `.Comment()` declaran un comentario `#` para el elemento que viene después, y `Comment()` los anteriores a `Feature`; el reporter `gherkin` los vuelve a escribir en su sitio
 - **MiniSpec**: `.Strict` en `Stub<T>` y `Mock<T>` — una función llamada sin `Setup` que case lanza `EUnconfiguredCall` en vez de devolver el cero del tipo, que podía pasar por un resultado válido. Los procedimientos no se ven afectados, y en un mock `Expects` no cuenta como `Setup`. Sin `.Strict` nada cambia
 
 ### Changed
 
 - **MiniSpec**: los errores de una expresión de filtro o de tags salen en inglés, como el resto de mensajes del runner. Un script que buscaba el texto en castellano ya no lo encuentra
+
+### Fixed
+
+- **MiniSpec**: el reporter `gherkin` escribe `And` y `But` tal como se declararon; los escribía con la palabra del step al que seguían
 
 
 ## [2.0.0] - 2026-10-26
