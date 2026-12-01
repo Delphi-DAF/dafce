@@ -10,6 +10,8 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
 - **MiniSpec**: `CheckGiven` — comprueba, en un Given, el estado que ese Given nombra: si no se cumple, el escenario falla ahí como precondición no cumplida, en vez de seguir en verde con un texto que ya no es verdad
@@ -442,7 +444,8 @@ Los cambios que rompen una aplicación, al compilar o en ejecución, están reco
 - Framework de tests BDD MiniSpec
 - Proyectos de ejemplo: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Delphi-DAF/dafce/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Delphi-DAF/dafce/compare/v1.4.0...v1.5.0

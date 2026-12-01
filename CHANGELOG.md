@@ -10,6 +10,8 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
 - **MiniSpec**: `CheckGiven` — checks, in a Given, the state that Given names: if it does not hold, the scenario fails there as a precondition not met, instead of going on green with a text that is no longer true
@@ -443,7 +445,8 @@ example diff in `MIGRATION-2.0.md` (`MIGRATION-2.0.es.md` in Spanish).
 - MiniSpec BDD testing framework
 - Sample projects: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Delphi-DAF/dafce/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Delphi-DAF/dafce/compare/v1.4.0...v1.5.0
