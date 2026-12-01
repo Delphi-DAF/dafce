@@ -23,6 +23,7 @@ Referencia completa del vocabulario Gherkin en MiniSpec:
 | And | `.&And('...', proc)` | Paso adicional (`&` requerido) |
 | But | `.But('...', proc)` | Excepción o negación |
 | @tag | En descripción | Para filtrar escenarios |
+| Comentario | `._('...')` · `.c('...')` · `.Comment('...')` | Un comentario `#` para el elemento que viene después |
 
 > 💡 El `&` antes de `Then` y `And` es necesario porque son palabras reservadas en Delphi.
 
@@ -52,6 +53,41 @@ te lo diga. Lo que se pierde es esto:
   primero lo ejecuta.
 
 Ver [Pending y NoAction](pending-noaction.es.md) para qué significa dejar una fase vacía.
+
+## Comentarios
+
+Un comentario `#` de un `.feature` se declara justo delante del elemento al que acompaña, y el
+reporter `gherkin` lo vuelve a escribir en el mismo sitio:
+
+```pascal
+Comment('Revisado con negocio')
+.Feature('''
+Colocar fichas
+''')
+.UseWorld<TBoardWorld>
+.Rule('Las fichas van en casillas vacías')
+  ._('Caso reportado por soporte')
+  .Scenario('Colocar una ficha en una casilla vacía')
+    .When('X coloca una ficha en a1', procedure(W: TBoardWorld)
+      begin
+        W.Place('X', 'a1');
+      end)
+    .&Then('a1 pertenece a X', procedure(W: TBoardWorld)
+      begin
+        Expect(W.Owner('a1')).ToEqual('X');
+      end);
+```
+
+- `._('texto')`, `.c('texto')` y `.Comment('texto')` son lo mismo: un comentario para el elemento que
+  viene después — una regla, un Background, un escenario o un outline, un step, o los Examples de un
+  outline. Varios seguidos son varias líneas.
+- `Comment('texto')`, delante de `Feature`, es para los comentarios anteriores a `Feature:`. Detrás
+  solo puede ir otro `Comment` o la `Feature`.
+- Un comentario sin elemento detrás se escribe al final de la feature.
+- Un comentario no cambia nada de lo que se ejecuta.
+
+El reporter `gherkin` escribe además `And` y `But` tal como se declararon, y no con la palabra del step
+al que siguen.
 
 ## Features con Narrativa
 
