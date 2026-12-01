@@ -104,6 +104,16 @@ function Expect(const Value: string): TExpect; overload;
 function Expect(const Value: Integer): TExpect; overload;
 function Expect(const Value: Boolean): TExpect; overload;
 function Expect(const Value: Double): TExpect; overload;
+/// <summary>
+/// Checks the state a Given names, after reaching it: a mismatch fails the scenario at that Given,
+/// as a precondition not met. Only in a Given step (an And or But that follows one, or a
+/// Background): in a When or a Then, use Expect.
+/// </summary>
+function CheckGiven(const Value: Variant): TExpect; overload;
+function CheckGiven(const Value: string): TExpect; overload;
+function CheckGiven(const Value: Integer): TExpect; overload;
+function CheckGiven(const Value: Boolean): TExpect; overload;
+function CheckGiven(const Value: Double): TExpect; overload;
 function ExpectException(Proc: TProc): TExpectException; overload;
 function ExpectException(const Capture: TCapturedRaise): TExpectException; overload;
 /// <summary>
@@ -147,6 +157,39 @@ end;
 function Expect(const Value: Boolean): TExpect;
 begin
   Result := TExpect.Create(Value);
+end;
+
+function GivenCheck(const Value: Variant): TExpect;
+begin
+  var Context := SpecContext;
+  if not Assigned(Context) or not Assigned(Context.Step) or (Context.Step.Kind <> sikGiven) then
+    raise ExpectFail.Create('CheckGiven checks the state a Given names: in a When or a Then step, use Expect');
+  Result := TExpect.CreatePrecondition(Value);
+end;
+
+function CheckGiven(const Value: Variant): TExpect;
+begin
+  Result := GivenCheck(Value);
+end;
+
+function CheckGiven(const Value: string): TExpect;
+begin
+  Result := GivenCheck(Value);
+end;
+
+function CheckGiven(const Value: Integer): TExpect;
+begin
+  Result := GivenCheck(Value);
+end;
+
+function CheckGiven(const Value: Boolean): TExpect;
+begin
+  Result := GivenCheck(Value);
+end;
+
+function CheckGiven(const Value: Double): TExpect;
+begin
+  Result := GivenCheck(Value);
 end;
 
 function Expect(const Value: Double): TExpect;

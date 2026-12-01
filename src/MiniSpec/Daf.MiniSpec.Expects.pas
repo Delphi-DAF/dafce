@@ -8,6 +8,11 @@ uses
 
 type
   ExpectFail = class(Exception);
+  /// <summary>
+  /// A CheckGiven that does not hold: the Given did not reach the state it names. It fails the
+  /// scenario at that Given, like any failed check.
+  /// </summary>
+  EPreconditionNotMet = class(ExpectFail);
 
   /// <summary>
   /// Tipo para capturar una excepción lanzada por un procedimiento
@@ -29,10 +34,17 @@ type
   TExpect = record
   strict private
     FValue: Variant;
+    FPrecondition: Boolean;
+    function Failure(const Text: string): ExpectFail; overload;
+    function Failure(const TextFmt: string; const Args: array of const): ExpectFail; overload;
   public
     class function Fail(Text: string): ExpectFail;overload;static;
     class function Fail(TextFmt: string; Args: array of const): ExpectFail;overload;static;
     constructor Create(const AValue: Variant);
+    /// <summary>
+    /// The check of a Given: a mismatch is reported as a precondition not met. CheckGiven builds it.
+    /// </summary>
+    constructor CreatePrecondition(const AValue: Variant);
     procedure ToEqual(const AExpected: Variant); overload;
     procedure ToEqual<T>(const AExpected: T); overload;
     procedure ToNotEqual(const AExpected: Variant); overload;
@@ -177,12 +189,32 @@ constructor TExpect.Create(const AValue: Variant);
 begin
   CheckNoPendingException;
   FValue := AValue;
+  FPrecondition := False;
+end;
+
+constructor TExpect.CreatePrecondition(const AValue: Variant);
+begin
+  FValue := AValue;
+  FPrecondition := True;
+end;
+
+function TExpect.Failure(const Text: string): ExpectFail;
+begin
+  if FPrecondition then
+    Result := EPreconditionNotMet.Create('Precondition not met: ' + Text)
+  else
+    Result := ExpectFail.Create(Text);
+end;
+
+function TExpect.Failure(const TextFmt: string; const Args: array of const): ExpectFail;
+begin
+  Result := Failure(Format(TextFmt, Args));
 end;
 
 procedure TExpect.ToEqual(const AExpected: Variant);
 begin
   if FValue <> AExpected then
-    raise Fail('Expected %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
+    raise Failure('Expected %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
 end;
 
 procedure TExpect.ToEqual<T>(const AExpected: T);
@@ -193,7 +225,7 @@ end;
 procedure TExpect.ToNotEqual(const AExpected: Variant);
 begin
   if FValue = AExpected then
-    raise Fail('Expected value to not equal %s', [VarToStr(AExpected)]);
+    raise Failure('Expected value to not equal %s', [VarToStr(AExpected)]);
 end;
 
 procedure TExpect.ToNotEqual<T>(const AExpected: T);
@@ -204,55 +236,55 @@ end;
 procedure TExpect.ToBeLessThan(const AExpected: Variant);
 begin
   if not (FValue < AExpected) then
-    raise Fail('Expected less than %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
+    raise Failure('Expected less than %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
 end;
 
 procedure TExpect.ToBeLessOrEqual(const AExpected: Variant);
 begin
   if not (FValue <= AExpected) then
-    raise Fail('Expected less or equal to %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
+    raise Failure('Expected less or equal to %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
 end;
 
 procedure TExpect.ToBeGreaterOrEqual(const AExpected: Variant);
 begin
   if not (FValue >= AExpected) then
-    raise Fail('Expected greater or equal to %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
+    raise Failure('Expected greater or equal to %s but got %s', [VarToStr(AExpected), VarToStr(FValue)]);
 end;
 
 procedure TExpect.ToBeTrue;
 begin
   if not FValue then
-    raise Fail('Expected value to be True');
+    raise Failure('Expected value to be True');
 end;
 
 procedure TExpect.ToBeFalse;
 begin
   if FValue then
-    raise Fail('Expected value to be False');
+    raise Failure('Expected value to be False');
 end;
 
 procedure TExpect.ToBeGreaterThan(const Value: Variant);
 begin
   if FValue <= Value then
-    raise Fail('Expected greater than %s but got %s', [VarToStr(Value), VarToStr(FValue)]);
+    raise Failure('Expected greater than %s but got %s', [VarToStr(Value), VarToStr(FValue)]);
 end;
 
 procedure TExpect.ToBeNull;
 begin
   if not VarIsNull(FValue) then
-    raise Fail('Expected value to be Null');
+    raise Failure('Expected value to be Null');
 end;
 
 procedure TExpect.ToNotBeNull;
 begin
   if VarIsNull(FValue) then
-    raise Fail('Expected value to not be Null');
+    raise Failure('Expected value to not be Null');
 end;
 
 procedure TExpect.ToContain(const SubStr: string);
 begin
   if not ContainsText(VarToStr(FValue), SubStr) then
-    raise Fail('Expected "%s" to contain "%s"', [VarToStr(FValue), SubStr]);
+    raise Failure('Expected "%s" to contain "%s"', [VarToStr(FValue), SubStr]);
 end;
 
 procedure TExpect.ToStartWith(const Prefix: string);
@@ -261,7 +293,7 @@ var
 begin
   S := VarToStr(FValue);
   if not S.StartsWith(Prefix, True) then
-    raise Fail('Expected "%s" to start with "%s"', [S, Prefix]);
+    raise Failure('Expected "%s" to start with "%s"', [S, Prefix]);
 end;
 
 procedure TExpect.ToEndWith(const Suffix: string);
@@ -270,7 +302,7 @@ var
 begin
   S := VarToStr(FValue);
   if not S.EndsWith(Suffix, True) then
-    raise Fail('Expected "%s" to end with "%s"', [S, Suffix]);
+    raise Failure('Expected "%s" to end with "%s"', [S, Suffix]);
 end;
 
 procedure TExpect.ToMatch(const Pattern: string);
@@ -279,27 +311,27 @@ var
 begin
   S := VarToStr(FValue);
   if not TRegEx.IsMatch(S, Pattern) then
-    raise Fail('Expected "%s" to match pattern "%s"', [S, Pattern]);
+    raise Failure('Expected "%s" to match pattern "%s"', [S, Pattern]);
 end;
 
 procedure TExpect.ToBeEmpty;
 begin
   if not VarIsEmpty(FValue) and (VarToStr(FValue) <> '') then
-    raise Fail('Expected value to be empty');
+    raise Failure('Expected value to be empty');
 end;
 
 procedure TExpect.ToBeBetween(const Min, Max: Variant);
 begin
   if (FValue < Min) or (FValue > Max) then
-    raise Fail('Expected %s to be between %s and %s', [VarToStr(FValue), VarToStr(Min), VarToStr(Max)]);
+    raise Failure('Expected %s to be between %s and %s', [VarToStr(FValue), VarToStr(Min), VarToStr(Max)]);
 end;
 
 procedure TExpect.ToHaveCount(Expected: Integer);
 begin
   if VarArrayDimCount(FValue) = 0 then
-    raise Fail('Expected array value');
+    raise Failure('Expected array value');
   if VarArrayHighBound(FValue, 1) - VarArrayLowBound(FValue, 1) + 1 <> Expected then
-    raise Fail('Expected count %d but got %d', [Expected, VarArrayHighBound(FValue, 1) - VarArrayLowBound(FValue, 1) + 1]);
+    raise Failure('Expected count %d but got %d', [Expected, VarArrayHighBound(FValue, 1) - VarArrayLowBound(FValue, 1) + 1]);
 end;
 
 procedure TExpect.ToBeCloseTo(const Expected: Double; Tolerance: Double);
@@ -310,7 +342,7 @@ begin
   Actual := FValue;
   Diff := Abs(Actual - Expected);
   if Diff > Tolerance then
-    raise Fail('Expected %g to be close to %g (tolerance: %g, diff: %g)',
+    raise Failure('Expected %g to be close to %g (tolerance: %g, diff: %g)',
       [Actual, Expected, Tolerance, Diff]);
 end;
 

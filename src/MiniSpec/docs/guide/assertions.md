@@ -49,6 +49,26 @@ overload you call decides nothing about the comparison.
 and no more, so it cannot name what was there. When the failure has to name something, assert with
 `ToEqual` against a sentinel instead.
 
+## Checking the state a Given names
+
+A Given that reaches its state through the system —saving a game, placing an order— checks that
+state with `CheckGiven`, which has the same matchers as `Expect`:
+
+```pascal
+.Given('the game is saved', procedure(World: TWorld)
+  begin
+    World.Game.Save;
+    CheckGiven(World.Game.HasSavedGame).ToBeTrue;
+  end)
+```
+
+If a new rule stops the action from reaching that state, the scenario fails at that Given instead of
+going on green with a text that is no longer true. It is a failure like any other, and it says what
+it is: `Given the game is saved: Precondition not met: Expected value to be True`.
+
+`CheckGiven` belongs to a Given step, an `And` or `But` that follows one, or a Background. In a When
+or a Then it fails the step: the behaviour under test is checked with `Expect`.
+
 ## Verifying Exceptions
 
 An important special case: verifying that code throws an exception. MiniSpec **automatically captures** exceptions in the When step, allowing verification in Then:
