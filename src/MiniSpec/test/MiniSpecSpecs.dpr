@@ -29,7 +29,9 @@ uses
   ScenarioOutline.Feat in 'ScenarioOutline.Feat.pas',
   SuiteHooks.Feat in 'SuiteHooks.Feat.pas',
   JUnitReport.Feat in 'JUnitReport.Feat.pas',
-  JsonReport.Feat in 'JsonReport.Feat.pas';
+  JsonReport.Feat in 'JsonReport.Feat.pas',
+  GivenState.Feat in 'GivenState.Feat.pas',
+  GherkinComments.Feat in 'GherkinComments.Feat.pas';
 
 begin
   ReportMemoryLeaksOnShutdown := True;

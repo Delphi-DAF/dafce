@@ -10,13 +10,21 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
+- **MiniSpec**: `CheckGiven` — checks, in a Given, the state that Given names: if it does not hold, the scenario fails there as a precondition not met, instead of going on green with a text that is no longer true
+- **MiniSpec**: comments in the exported `.feature` — `._()`, `.c()` and `.Comment()` declare a `#` comment for the element that comes next, and `Comment()` the ones before `Feature`; the `gherkin` reporter writes them back in their place
 - **MiniSpec**: `.Strict` on `Stub<T>` and `Mock<T>` — a function called with no matching `Setup` raises `EUnconfiguredCall` instead of returning the type's zero, which could pass for a valid result. Procedures are not affected, and in a mock `Expects` does not count as a `Setup`. Without `.Strict` nothing changes
 
 ### Changed
 
 - **MiniSpec**: the errors of a filter or tag expression come in English, like the rest of the runner's messages. A script that matched the Spanish text no longer finds it
+
+### Fixed
+
+- **MiniSpec**: the `gherkin` reporter writes `And` and `But` as they were declared; it wrote them with the keyword of the step they followed
 
 
 ## [2.0.0] - 2026-10-26
@@ -437,7 +445,8 @@ example diff in `MIGRATION-2.0.md` (`MIGRATION-2.0.es.md` in Spanish).
 - MiniSpec BDD testing framework
 - Sample projects: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Delphi-DAF/dafce/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Delphi-DAF/dafce/compare/v1.4.0...v1.5.0

@@ -49,6 +49,26 @@ sobrecarga que llames no decide nada sobre la comparación.
 nada más, así que no puede nombrar lo que había. Cuando el fallo tiene que nombrar algo, afirma con
 `ToEqual` contra un centinela.
 
+## Comprobar el estado que nombra un Given
+
+Un Given que llega a su estado a través del sistema —guardar una partida, hacer un pedido— comprueba
+ese estado con `CheckGiven`, que tiene las mismas comparaciones que `Expect`:
+
+```pascal
+.Given('la partida está guardada', procedure(World: TWorld)
+  begin
+    World.Game.Save;
+    CheckGiven(World.Game.HasSavedGame).ToBeTrue;
+  end)
+```
+
+Si una regla nueva impide que la acción llegue a ese estado, el escenario falla en ese Given, en vez
+de seguir en verde con un texto que ya no es verdad. Es un fallo como cualquier otro, y dice qué es:
+`Given la partida está guardada: Precondition not met: Expected value to be True`.
+
+`CheckGiven` es de un paso Given, de un `And` o un `But` que le sigue, o de un Background. En un When
+o un Then hace fallar el paso: el comportamiento que se pone a prueba se comprueba con `Expect`.
+
 ## Verificando Excepciones
 
 Un caso especial importante: verificar que el código lanza una excepción. MiniSpec **captura automáticamente** las excepciones en el step When, permitiendo verificarlas en el Then:

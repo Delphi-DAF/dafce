@@ -23,6 +23,7 @@ Complete reference of Gherkin vocabulary in MiniSpec:
 | And | `.&And('...', proc)` | Additional step (`&` required) |
 | But | `.But('...', proc)` | Exception or negation |
 | @tag | In description | For filtering scenarios |
+| Comment | `._('...')` · `.c('...')` · `.Comment('...')` | A `#` comment for the element that comes next |
 
 > 💡 The `&` before `Then` and `And` is required because they are reserved words in Delphi.
 
@@ -52,6 +53,41 @@ tell you. What you lose instead is this:
   twice — or only the first runs it.
 
 See [Pending and NoAction](pending-noaction.md) for what it means to leave a phase empty.
+
+## Comments
+
+A `#` comment of a `.feature` is declared right before the element it goes with, and the `gherkin`
+reporter writes it back in the same place:
+
+```pascal
+Comment('Reviewed with the business')
+.Feature('''
+Placing pieces
+''')
+.UseWorld<TBoardWorld>
+.Rule('Pieces go on empty squares')
+  ._('Reported by support')
+  .Scenario('Place a piece on an empty square')
+    .When('X places a piece on a1', procedure(W: TBoardWorld)
+      begin
+        W.Place('X', 'a1');
+      end)
+    .&Then('a1 belongs to X', procedure(W: TBoardWorld)
+      begin
+        Expect(W.Owner('a1')).ToEqual('X');
+      end);
+```
+
+- `._('text')`, `.c('text')` and `.Comment('text')` are the same thing: a comment for the element
+  that comes next — a rule, a Background, a scenario or an outline, a step, or the Examples of an
+  outline. Several in a row are several lines.
+- `Comment('text')`, before `Feature`, is for the comments before `Feature:`. Only another `Comment`
+  or the `Feature` can follow it.
+- A comment with no element after it is written at the end of the feature.
+- A comment changes nothing in what runs.
+
+The `gherkin` reporter also writes `And` and `But` as they were declared, not with the keyword of
+the step they follow.
 
 ## Features with Narrative
 
