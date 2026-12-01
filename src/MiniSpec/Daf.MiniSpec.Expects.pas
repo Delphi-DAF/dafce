@@ -44,7 +44,7 @@ type
     /// <summary>
     /// The check of a Given: a mismatch is reported as a precondition not met. CheckGiven builds it.
     /// </summary>
-    constructor CreatePrecondition(const AValue: Variant);
+    class function Precondition(const AValue: Variant): TExpect; static;
     procedure ToEqual(const AExpected: Variant); overload;
     procedure ToEqual<T>(const AExpected: T); overload;
     procedure ToNotEqual(const AExpected: Variant); overload;
@@ -192,10 +192,10 @@ begin
   FPrecondition := False;
 end;
 
-constructor TExpect.CreatePrecondition(const AValue: Variant);
+class function TExpect.Precondition(const AValue: Variant): TExpect;
 begin
-  FValue := AValue;
-  FPrecondition := True;
+  Result.FValue := AValue;
+  Result.FPrecondition := True;
 end;
 
 function TExpect.Failure(const Text: string): ExpectFail;

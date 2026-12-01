@@ -164,7 +164,7 @@ begin
   var Context := SpecContext;
   if not Assigned(Context) or not Assigned(Context.Step) or (Context.Step.Kind <> sikGiven) then
     raise ExpectFail.Create('CheckGiven checks the state a Given names: in a When or a Then step, use Expect');
-  Result := TExpect.CreatePrecondition(Value);
+  Result := TExpect.Precondition(Value);
 end;
 
 function CheckGiven(const Value: Variant): TExpect;
