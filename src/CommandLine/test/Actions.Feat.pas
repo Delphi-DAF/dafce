@@ -168,7 +168,7 @@ end;
 initialization
 
 Feature('''
-Feature Actions of options @commandline @actions
+Actions of options @commandline @actions
 
   As a developer writing a console application
   I want an option to carry an action of its own

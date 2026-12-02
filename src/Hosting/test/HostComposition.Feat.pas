@@ -45,7 +45,7 @@ end;
 initialization
 
 Feature('''
-Feature Host composition is reproducible @hosting @composition
+Host composition is reproducible @hosting @composition
 
   As a spec author
   I want a process to be able to build a host, tear it down and build another one

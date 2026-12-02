@@ -88,7 +88,7 @@ end;
 initialization
 
 Feature('''
-Feature Commons macros that are not registered @commons @macros
+Commons macros that are not registered @commons @macros
 
   As a developer composing paths and messages from macros
   I want to decide what a reference to an unregistered macro becomes

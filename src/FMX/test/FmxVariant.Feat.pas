@@ -114,7 +114,7 @@ end;
 initialization
 
 Feature('''
-Feature La variante FMX de la familia @fmx @application-family
+La variante FMX de la familia @fmx @application-family
 
   Como quien escribe una aplicacion de escritorio
   Quiero que el arranque sea el mismo de la familia

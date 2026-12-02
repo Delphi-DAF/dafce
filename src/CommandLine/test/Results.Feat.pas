@@ -166,7 +166,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line parse results @commandline @results
+Command line parse results @commandline @results
 
   As a developer reading what an invocation produced
   I want one result per symbol, with its tokens, its errors and its parent

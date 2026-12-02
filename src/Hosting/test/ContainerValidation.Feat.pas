@@ -136,7 +136,7 @@ end;
 initialization
 
 Feature('''
-Feature El host valida el contenedor en Development @hosting @validation
+El host valida el contenedor en Development @hosting @validation
 
   Como quien compone una aplicacion DAF
   Quiero que en Development un registro que falta impida arrancar

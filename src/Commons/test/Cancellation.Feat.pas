@@ -142,7 +142,7 @@ end;
 initialization
 
 Feature('''
-Feature Cancelar una fuente @commons @cancellation
+Cancelar una fuente @commons @cancellation
 
   Como quien registra callbacks en un token de cancelacion
   Quiero que cancelar los ejecute todos, una sola vez y en orden inverso, aunque alguno falle

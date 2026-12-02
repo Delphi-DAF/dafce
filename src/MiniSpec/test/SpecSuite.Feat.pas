@@ -29,7 +29,7 @@ type
 initialization
 
 Feature('''
-Feature SpecSuite @suite
+SpecSuite @suite
 
   As a test author
   I want to group all features under a Suite

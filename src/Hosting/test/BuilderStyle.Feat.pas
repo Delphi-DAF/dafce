@@ -87,7 +87,7 @@ end;
 initialization
 
 Feature('''
-Feature Several startups in one process @hosting @builder-style
+Several startups in one process @hosting @builder-style
 
   As a spec author, and as anyone whose startup now lives outside Build
   I want two builders and two hosts to be alive at the same time in one process

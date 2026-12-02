@@ -1050,7 +1050,7 @@ end;
 initialization
 
 Feature('''
-Feature Property injection @di @injection
+Property injection @di @injection
 
   As an application author
   I want a property declared as a dependency to be filled by the container

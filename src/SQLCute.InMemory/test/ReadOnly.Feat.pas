@@ -47,7 +47,7 @@ end;
 initialization
 
 Feature('''
-Feature In-memory read-only @sqlcute @inmemory @readonly
+In-memory read-only @sqlcute @inmemory @readonly
 
   As the in-memory backend
   I want to reject anything that is not a retrieval by its declared kind

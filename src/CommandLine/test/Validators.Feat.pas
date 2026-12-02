@@ -77,7 +77,7 @@ end;
 initialization
 
 Feature('''
-Feature Validations over the result of a symbol @commandline @validators
+Validations over the result of a symbol @commandline @validators
 
   As a developer writing a console application
   I want to validate a command's invocation as a whole, and an option or an argument before its value

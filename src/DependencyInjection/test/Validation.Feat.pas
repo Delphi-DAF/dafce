@@ -242,7 +242,7 @@ end;
 initialization
 
 Feature('''
-Feature Dependency graph validation @di @validation
+Dependency graph validation @di @validation
 
   As an application author
   I want a miswired graph to fail when the provider is built

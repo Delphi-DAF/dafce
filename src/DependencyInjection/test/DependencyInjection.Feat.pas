@@ -111,7 +111,7 @@ end;
 initialization
 
 Feature('''
-Feature DependencyInjection @di
+DependencyInjection @di
 
   As a framework developer
   I want to register and resolve services via dependency injection

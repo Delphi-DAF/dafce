@@ -32,7 +32,7 @@ GAfterCount := 0;
 GExecutionLog := '';
 
 Feature('''
-Feature Hooks @meta @hooks
+Hooks @meta @hooks
 
   As a test author
   I want to run setup code once before all scenarios

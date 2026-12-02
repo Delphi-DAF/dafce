@@ -58,7 +58,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration key presence @configuration @presence
+Configuration key presence @configuration @presence
 
   As a developer composing configuration
   I want to tell an absent key from one whose value is empty

@@ -15,7 +15,7 @@ uses
 initialization
 
 Feature('''
-Feature Registrar cuando el record helper esta ensombrecido @hosting @helpers
+Registrar cuando el record helper esta ensombrecido @hosting @helpers
 
   Como quien compone una aplicacion que usa varios modulos de DAF a la vez
   Quiero una via no generica para registrar tareas de arranque y servicios alojados

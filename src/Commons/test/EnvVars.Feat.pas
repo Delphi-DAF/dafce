@@ -120,7 +120,7 @@ end;
 initialization
 
 Feature('''
-Feature Las variables de entorno del proceso @commons @envvars
+Las variables de entorno del proceso @commons @envvars
 
   Como quien configura una aplicación con variables de entorno
   Quiero leerlas con la misma semántica en todas las plataformas

@@ -212,7 +212,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line parse rules @commandline @parserules
+Command line parse rules @commandline @parserules
 
   As a developer relying on what an invocation produces
   I want the order of its errors and the reach of each token fixed rule by rule

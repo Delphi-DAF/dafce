@@ -143,7 +143,7 @@ end;
 initialization
 
 Feature('''
-Feature In-memory repository adapter @expressions @repository
+In-memory repository adapter @expressions @repository
 
   As an application composed against IRepository<T>
   I want a specification resolved over an already-loaded collection

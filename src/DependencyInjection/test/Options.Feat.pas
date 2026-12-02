@@ -444,7 +444,7 @@ end;
 initialization
 
 Feature('''
-Feature A service asks for its settings and owns nothing @di @options
+A service asks for its settings and owns nothing @di @options
 
   As an application author
   I want a service to declare in its constructor the settings it needs

@@ -83,7 +83,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration from the command line @configuration @commandline
+Configuration from the command line @configuration @commandline
 
   As a developer
   I want the process arguments read as a configuration source

@@ -466,7 +466,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line help @commandline @help
+Command line help @commandline @help
 
   As a developer writing a console application
   I want the help to be generated from the grammar I declared

@@ -255,7 +255,7 @@ end;
 initialization
 
 Feature('''
-Feature A dependency the consumer asks for lazily @di @lazy
+A dependency the consumer asks for lazily @di @lazy
 
   As an application author
   I want a consumer to defer one of its dependencies by changing its own constructor

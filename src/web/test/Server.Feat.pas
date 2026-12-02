@@ -109,7 +109,7 @@ end;
 initialization
 
 Feature('''
-Feature HTTP server @httpserver
+HTTP server @httpserver
 
   As an application hosting controllers
   I want a server that starts, stops and can say whether its port is free

@@ -412,7 +412,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute back-end symmetry @inmemory @parity
+SQLCute back-end symmetry @inmemory @parity
 
   As a developer relying on "one IQuery, two back-ends"
   I want one shared query set checked against the SQL compiler and every in-memory lane

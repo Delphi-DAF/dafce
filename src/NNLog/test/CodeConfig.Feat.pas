@@ -145,7 +145,7 @@ end;
 initialization
 
 Feature('''
-Feature NNLog se configura con código igual que desde un fichero @nnlog @config
+NNLog se configura con código igual que desde un fichero @nnlog @config
 
   Como quien arranca una aplicación
   Quiero poder darle a NNLog unos ajustes que he montado yo

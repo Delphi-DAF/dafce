@@ -90,7 +90,7 @@ end;
 initialization
 
 Feature('''
-Feature Expression node model @expressions @model
+Expression node model @expressions @model
 
   As the author of a query layer that must stay small
   I want operators to be data and the node set to be bounded

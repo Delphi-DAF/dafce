@@ -32,7 +32,7 @@ uses
 initialization
 
 Feature('''
-Feature Commons macro expressions @commons @macros
+Commons macro expressions @commons @macros
 
   As a developer composing configurable strings
   I want a macro to be either a constant or a function evaluated on demand

@@ -241,7 +241,7 @@ end;
 initialization
 
 Feature('''
-Feature Binding action parameters @routing @binding
+Binding action parameters @routing @binding
 
   As an application serving HTTP
   I want an action parameter to say where its value comes from

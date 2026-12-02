@@ -468,7 +468,7 @@ end;
 initialization
 
 Feature('''
-Feature Las entradas de la variante CLI @cli @application-family
+Las entradas de la variante CLI @cli @application-family
 
   Como quien escribe una herramienta de linea de comandos
   Quiero darle a la gramatica y a la configuracion cada una su entrada
@@ -815,7 +815,7 @@ Feature Las entradas de la variante CLI @cli @application-family
       end);
 
 Feature('''
-Feature La variante CLI de la familia @cli @application-family
+La variante CLI de la familia @cli @application-family
 
   Como quien escribe una herramienta de linea de comandos
   Quiero que el arranque cubra el borde del Run

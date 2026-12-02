@@ -203,7 +203,7 @@ end;
 initialization
 
 Feature('''
-Feature A service gets a logger that already carries its own category @logging @typed @generics
+A service gets a logger that already carries its own category @logging @typed @generics
 
   As someone writing a service
   I want the logger I am handed to be labelled with my own type

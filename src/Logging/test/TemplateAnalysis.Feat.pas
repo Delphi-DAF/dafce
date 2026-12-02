@@ -49,7 +49,7 @@ end;
 initialization
 
 Feature('''
-Feature Deferring the template analysis does not change what you get @logging @template
+Deferring the template analysis does not change what you get @logging @template
 
   As someone who moved the template parse off the hot path
   I want reading the pairs once, twice or never to give the same result

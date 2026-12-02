@@ -61,7 +61,7 @@ end;
 initialization
 
 Feature('''
-Feature Property injection under a trimmed RTTI @di @injection @rtti
+Property injection under a trimmed RTTI @di @injection @rtti
 
   As an application author
   I want the limit written down where I can find it

@@ -523,7 +523,7 @@ end;
 initialization
 
 Feature('''
-Feature La rotacion de NNLog archiva con un nombre que se puede leer @nnlog @targets @rotation
+La rotacion de NNLog archiva con un nombre que se puede leer @nnlog @targets @rotation
 
   Como quien deja un servicio escribiendo su log durante dias
   Quiero que el archivo rotado se llame como el fichero que archiva y por el periodo que contiene

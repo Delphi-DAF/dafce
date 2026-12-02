@@ -291,7 +291,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line values @commandline @values
+Command line values @commandline @values
 
   As a developer writing a console application
   I want to say how many values a symbol takes and which ones are valid

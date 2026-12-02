@@ -64,7 +64,7 @@ end;
 initialization
 
 Feature('''
-Feature One specification, two back-ends @expressions @parity
+One specification, two back-ends @expressions @parity
 
   As a developer who wants the same rule to run against a database or a list
   I want a single emission to serve both back-ends

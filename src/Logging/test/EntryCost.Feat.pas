@@ -181,7 +181,7 @@ end;
 initialization
 
 Feature('''
-Feature The line that is not written is not paid for @logging @entry-cost
+The line that is not written is not paid for @logging @entry-cost
 
   As someone writing a service
   I want a line no destination would accept to cost nothing, and to be able to ask before I build

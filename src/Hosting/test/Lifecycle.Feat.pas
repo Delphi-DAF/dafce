@@ -124,7 +124,7 @@ end;
 initialization
 
 Feature('''
-Feature A host stops in the reverse order it started @hosting @lifetime
+A host stops in the reverse order it started @hosting @lifetime
 
   As a developer whose service releases what another one is still using
   I want the hosted services stopped in the reverse order of their registration
@@ -158,7 +158,7 @@ Feature A host stops in the reverse order it started @hosting @lifetime
       end);
 
 Feature('''
-Feature A lifetime callback that fails is reported @hosting @lifetime
+A lifetime callback that fails is reported @hosting @lifetime
 
   As a developer who hangs work on the application lifetime
   I want a callback that fails reported, without interrupting the host

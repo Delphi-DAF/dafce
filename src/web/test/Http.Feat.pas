@@ -90,7 +90,7 @@ end;
 initialization
 
 Feature('''
-Feature Serving requests over HTTP @http
+Serving requests over HTTP @http
 
   As an application serving controllers
   I want every request to get an HTTP answer that says what happened
