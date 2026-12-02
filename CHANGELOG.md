@@ -13,6 +13,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Fixed
 
 - **MiniSpec**: a filtered run (`-f`) no longer runs the `Before` and `After` hooks of a feature none of whose scenarios the filter keeps, nor builds its context; it paid for their set-up, and an `After` hook that failed made the run red
+- **MiniSpec**: a dry run (`--dry-run`) no longer runs the `Before` and `After` hooks, nor builds the contexts, of the suite and its features; they ran although no scenario did
 
 ## [2.1.0] - 2026-12-01
 

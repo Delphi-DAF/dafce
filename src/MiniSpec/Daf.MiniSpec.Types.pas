@@ -2008,9 +2008,9 @@ begin
   FRunInfo.Result := srrSuccess;
 
   // El contexto y los hooks preparan y recogen lo que comparten SUS escenarios: si el filtro no deja
-  // ninguno, no hay nada que preparar, y un hook que falla teñiría de rojo una ejecución que no pidió
-  // esta feature. Sus reglas se recorren igual, para el recuento.
-  var Prepares := HasMatchingScenarios(Matcher);
+  // ninguno, o es un dry-run, no hay nada que preparar, y un hook que falla teñiría de rojo una
+  // ejecución que no pidió esta feature. Sus reglas se recorren igual, para el recuento.
+  var Prepares := not DryRun and HasMatchingScenarios(Matcher);
 
   // Crear FeatureContext si se configuró uno
   if Prepares and Assigned(FContextCreator) then
