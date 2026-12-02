@@ -140,7 +140,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory concurrent executions @inmemory @concurrency
+SQLCute in-memory concurrent executions @inmemory @concurrency
 
   As an application running queries from several threads
   I want each execution to resolve its subqueries against its own context

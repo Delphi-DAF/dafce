@@ -232,7 +232,7 @@ end;
 initialization
 
 Feature('''
-Feature Directives @commandline @directives
+Directives @commandline @directives
 
   As the author of a tool
   I want an invocation to carry instructions for the parser itself

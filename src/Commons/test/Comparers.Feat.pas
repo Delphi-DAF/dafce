@@ -42,7 +42,7 @@ end;
 initialization
 
 Feature('''
-Feature Comparers @comparers @commons
+Comparers @comparers @commons
 
   As the in-memory query engine
   I want NULL-aware ordering and equality over TValue and TNullable

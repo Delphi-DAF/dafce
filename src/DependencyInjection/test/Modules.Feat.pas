@@ -168,7 +168,7 @@ end;
 initialization
 
 Feature('''
-Feature Explicit startup composition @di @composition @modules
+Explicit startup composition @di @composition @modules
 
   As an application author
   I want to apply each module by name, in the order I wrote

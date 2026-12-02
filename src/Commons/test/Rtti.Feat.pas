@@ -96,7 +96,7 @@ end;
 initialization
 
 Feature('''
-Feature Reading a closed generic type @commons @rtti @generics
+Reading a closed generic type @commons @rtti @generics
 
   As a framework author matching a generic contract against its instantiations
   I want the arguments of a closed generic read out of its type information

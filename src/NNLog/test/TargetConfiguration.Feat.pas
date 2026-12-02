@@ -116,7 +116,7 @@ end;
 initialization
 
 Feature('''
-Feature Una propiedad de destino que no convierte se informa @nnlog @targets @configuration
+Una propiedad de destino que no convierte se informa @nnlog @targets @configuration
 
   Como quien configura los destinos de NNLog en un fichero
   Quiero que un valor que no sirve para su propiedad se avise y la deje como estaba

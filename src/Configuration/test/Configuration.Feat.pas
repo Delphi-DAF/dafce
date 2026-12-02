@@ -98,7 +98,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration @configuration
+Configuration @configuration
 
   As a developer
   I want to build and query configuration values

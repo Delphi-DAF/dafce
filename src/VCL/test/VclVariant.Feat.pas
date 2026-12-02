@@ -151,7 +151,7 @@ end;
 initialization
 
 Feature('''
-Feature La variante VCL de la familia @vcl @application-family
+La variante VCL de la familia @vcl @application-family
 
   Como quien escribe una aplicacion de escritorio
   Quiero que el arranque sea el mismo de la familia

@@ -296,7 +296,7 @@ end;
 initialization
 
 Feature('''
-Feature An instance belongs to its registration @di @lifetime @identity
+An instance belongs to its registration @di @lifetime @identity
 
   As an application author
   I want each registration to get its own instance, whatever its service type looks like

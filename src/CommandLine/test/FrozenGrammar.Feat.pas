@@ -64,7 +64,7 @@ end;
 initialization
 
 Feature('''
-Feature A frozen grammar takes no more changes, and still takes actions @commandline @freeze
+A frozen grammar takes no more changes, and still takes actions @commandline @freeze
 
   As the author of a tool whose composition reads the parse result
   I want the grammar to refuse changes once it is frozen

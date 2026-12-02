@@ -151,7 +151,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory fast path @inmemory @fastpath
+SQLCute in-memory fast path @inmemory @fastpath
 
   As a developer with an already-loaded TList<T>
   I want to run a SQLCute query over it, preserving the element type

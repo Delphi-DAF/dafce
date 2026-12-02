@@ -184,7 +184,7 @@ end;
 initialization
 
 Feature('''
-Feature Una regla de NNLog hace lo que su configuración dice @nnlog @rules
+Una regla de NNLog hace lo que su configuración dice @nnlog @rules
 
   Como quien configura el logging de una aplicación
   Quiero que una regla se aplique a las categorías que su patrón nombra y esté activa salvo que lo

@@ -396,7 +396,7 @@ end;
 initialization
 
 Feature('''
-Feature Un destino de NNLog que no pudo escribir vuelve a intentarlo @nnlog @targets @recovery
+Un destino de NNLog que no pudo escribir vuelve a intentarlo @nnlog @targets @recovery
 
   Como quien registra desde una aplicacion que se queda levantada
   Quiero que un fallo de escritura del log no sea definitivo ni salga hacia mi codigo

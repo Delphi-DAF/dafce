@@ -31,7 +31,7 @@ type
 initialization
 
 Feature('''
-Feature DataTable @datatable
+DataTable @datatable
 
   As a test author
   I want to pass inline data tables to steps

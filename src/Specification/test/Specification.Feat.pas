@@ -91,7 +91,7 @@ end;
 initialization
 
 Feature('''
-Feature Specifications and the repository port @expressions @specification
+Specifications and the repository port @expressions @specification
 
   As a domain author composing hexagonally
   I want a query rule I can assert without a database and a port with no SQL in it

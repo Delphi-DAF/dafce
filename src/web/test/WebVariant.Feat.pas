@@ -257,7 +257,7 @@ end;
 initialization
 
 Feature('''
-Feature La variante Web de la familia @web @application-family
+La variante Web de la familia @web @application-family
 
   Como quien escribe una aplicacion web
   Quiero que el arranque se exprese igual que el de una CLI

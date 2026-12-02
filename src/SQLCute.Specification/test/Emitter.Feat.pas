@@ -97,7 +97,7 @@ end;
 initialization
 
 Feature('''
-Feature Emitting an expression to WHERE clauses @expressions @emitter
+Emitting an expression to WHERE clauses @expressions @emitter
 
   As the author of the one emission in this layer
   I want the emitted clause list to normalize back to what was written

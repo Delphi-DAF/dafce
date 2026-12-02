@@ -587,7 +587,7 @@ end;
 initialization
 
 Feature('''
-Feature Keyed services @di @keyed
+Keyed services @di @keyed
 
   As an application author
   I want two implementations of the same contract told apart by a key

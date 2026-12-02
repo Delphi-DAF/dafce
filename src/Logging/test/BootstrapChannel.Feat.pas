@@ -183,7 +183,7 @@ end;
 initialization
 
 Feature('''
-Feature Startup reports reach someone @logging @bootstrap
+Startup reports reach someone @logging @bootstrap
 
   As an application author
   I want failures that happen before the service provider exists to reach a destination

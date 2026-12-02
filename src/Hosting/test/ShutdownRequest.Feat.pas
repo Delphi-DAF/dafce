@@ -109,7 +109,7 @@ end;
 initialization
 
 Feature('''
-Feature Pedir la parada de la aplicacion @hosting @lifetime
+Pedir la parada de la aplicacion @hosting @lifetime
 
   Como quien escribe el .dpr de un servicio que se para solo
   Quiero que pedir la parada por codigo valga lo mismo que un Ctrl+C

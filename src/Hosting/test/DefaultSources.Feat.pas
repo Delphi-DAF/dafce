@@ -117,7 +117,7 @@ end;
 initialization
 
 Feature('''
-Feature Fuentes de configuracion por defecto @hosting @defaultsources
+Fuentes de configuracion por defecto @hosting @defaultsources
 
   Como quien escribe una aplicacion sobre el host
   Quiero que el host cargue por su cuenta las fuentes que carga el de .NET

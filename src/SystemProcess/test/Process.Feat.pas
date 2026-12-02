@@ -143,7 +143,7 @@ end;
 initialization
 
 Feature('''
-Feature El resultado dice por que se corto la ejecucion @systemprocess @process
+El resultado dice por que se corto la ejecucion @systemprocess @process
 
   Como quien lanza un proceso hijo desde una aplicacion DAF
   Quiero distinguir si acabo solo, si vencio su plazo o si lo mate yo

@@ -252,7 +252,7 @@ end;
 initialization
 
 Feature('''
-Feature Startup tasks @hosting @startup
+Startup tasks @hosting @startup
 
   As an application author
   I want a contract for code that runs once at startup, with the provider already built

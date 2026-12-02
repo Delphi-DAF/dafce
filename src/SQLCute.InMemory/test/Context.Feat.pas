@@ -133,7 +133,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory multi-source @inmemory @context
+SQLCute in-memory multi-source @inmemory @context
 
   As a developer with several already-loaded lists
   I want to run a joined SQLCute query over a per-call context

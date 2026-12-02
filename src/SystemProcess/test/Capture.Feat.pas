@@ -135,7 +135,7 @@ end;
 initialization
 
 Feature('''
-Feature Cuando termina la espera de lo capturado @systemprocess @capture
+Cuando termina la espera de lo capturado @systemprocess @capture
 
   Como quien lanza un proceso hijo y captura lo que escribe
   Quiero que la espera de la captura siga las reglas de .NET

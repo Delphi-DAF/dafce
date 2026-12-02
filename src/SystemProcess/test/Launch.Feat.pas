@@ -138,7 +138,7 @@ end;
 initialization
 
 Feature('''
-Feature Lo que se sabe de un hijo desde que se lanza @systemprocess @launch
+Lo que se sabe de un hijo desde que se lanza @systemprocess @launch
 
   Como quien lanza un proceso hijo desde una aplicacion DAF
   Quiero saber su identificador en cuanto queda lanzado

@@ -58,7 +58,7 @@ type
 initialization
 
 Feature('''
-Feature Los metadatos de version declarados en una clase @commons @version
+Los metadatos de version declarados en una clase @commons @version
 
   Como quien despliega una aplicacion DAF
   Quiero que la version que declare sea la que la aplicacion informa

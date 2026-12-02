@@ -77,7 +77,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory TNullable members @inmemory @nullable
+SQLCute in-memory TNullable members @inmemory @nullable
 
   As a developer whose elements carry TNullable members
   I want an absent member to read as NULL and a present one as its value

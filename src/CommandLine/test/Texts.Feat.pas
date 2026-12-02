@@ -81,7 +81,7 @@ end;
 initialization
 
 Feature('''
-Feature The texts the command line writes @commandline @texts
+The texts the command line writes @commandline @texts
 
   As the author of a tool written in another language
   I want to write the texts of the command line in that language

@@ -118,7 +118,7 @@ end;
 initialization
 
 Feature('''
-Feature Assigning a value to a property through RTTI @commons @rtti @assign
+Assigning a value to a property through RTTI @commons @rtti @assign
 
   As a framework author filling an object from values read elsewhere
   I want a value converted to the type of the property it is assigned to

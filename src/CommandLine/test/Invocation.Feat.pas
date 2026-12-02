@@ -82,7 +82,7 @@ end;
 initialization
 
 Feature('''
-Feature Invoking a parse result @commandline @invocation
+Invoking a parse result @commandline @invocation
 
   As a developer writing a console application with several commands
   I want each command to declare its action and the parse result to run it

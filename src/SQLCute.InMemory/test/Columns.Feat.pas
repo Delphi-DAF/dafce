@@ -154,7 +154,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory column resolution @inmemory @columns
+SQLCute in-memory column resolution @inmemory @columns
 
   As a developer running a query in memory
   I want a column the row does not carry to fail with its name

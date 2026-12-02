@@ -164,7 +164,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line syntax @commandline @syntax
+Command line syntax @commandline @syntax
 
   As someone who came from another tool
   I want to write an invocation the way I already write them

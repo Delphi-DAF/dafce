@@ -449,7 +449,7 @@ end;
 initialization
 
 Feature('''
-Feature One registration for every closure of a generic contract @di @generics @open
+One registration for every closure of a generic contract @di @generics @open
 
   As an application author
   I want to register a generic contract once, with its type arguments left open

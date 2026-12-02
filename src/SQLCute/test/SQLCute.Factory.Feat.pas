@@ -46,7 +46,7 @@ type
 initialization
 
 Feature('''
-Feature The IQuery factory seam @unit @sqlcute @factory
+The IQuery factory seam @unit @sqlcute @factory
 
   As the abstractions package, which cannot name an implementation
   I want registration and creation to live on one type

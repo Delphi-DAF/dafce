@@ -35,7 +35,7 @@ uses
 initialization
 
 Feature('''
-Feature Enumerable @enumerable @commons
+Enumerable @enumerable @commons
 
   As a developer
   I want a lazy, deferred sequence primitive

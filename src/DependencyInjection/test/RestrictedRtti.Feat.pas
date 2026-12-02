@@ -56,7 +56,7 @@ end;
 initialization
 
 Feature('''
-Feature Startup composition does not depend on reflection @di @composition
+Startup composition does not depend on reflection @di @composition
 
   As a developer
   I want the startup to register exactly what is written

@@ -175,7 +175,7 @@ end;
 initialization
 
 Feature('''
-Feature Parar el host y soltar su referencia en un solo paso @hosting @lifetime @shutdown
+Parar el host y soltar su referencia en un solo paso @hosting @lifetime @shutdown
 
   Como quien escribe el .dpr que arranca y para un host
   Quiero que la referencia con que lo paro quede vacia al pararlo

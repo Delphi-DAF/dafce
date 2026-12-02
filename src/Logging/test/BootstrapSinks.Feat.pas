@@ -118,7 +118,7 @@ end;
 initialization
 
 Feature('''
-Feature Startup destinations do not have to be guessed @logging @bootstrap @sinks
+Startup destinations do not have to be guessed @logging @bootstrap @sinks
 
   As someone deploying an application
   I want the startup report to reach a place that does not need a debugger attached

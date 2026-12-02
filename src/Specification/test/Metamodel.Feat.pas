@@ -77,7 +77,7 @@ end;
 initialization
 
 Feature('''
-Feature Optional typed metamodel @expressions @metamodel
+Optional typed metamodel @expressions @metamodel
 
   As a developer who wants completion and typo-safety on a hot entity
   I want to hand-write a metamodel for it

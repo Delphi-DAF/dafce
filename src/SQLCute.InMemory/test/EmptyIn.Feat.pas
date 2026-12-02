@@ -158,7 +158,7 @@ end;
 initialization
 
 Feature('''
-Feature The empty IN set @inmemory @emptyin @sqlcute
+The empty IN set @inmemory @emptyin @sqlcute
 
   As a caller whose value set is computed and can come out empty
   I want IN over nothing to match nothing and NOT IN over nothing to match everything

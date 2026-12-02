@@ -147,7 +147,7 @@ end;
 initialization
 
 Feature('''
-Feature A compiler instance keeps no state between compilations @unit @sqlcute
+A compiler instance keeps no state between compilations @unit @sqlcute
 
   As the author of an application that registers its compiler as a singleton
   I want one instance to serve successive, nested and concurrent compilations

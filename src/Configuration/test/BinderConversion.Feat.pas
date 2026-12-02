@@ -87,7 +87,7 @@ end;
 initialization
 
 Feature('''
-Feature Converting a configuration value to its member's type @configuration @binder
+Converting a configuration value to its member's type @configuration @binder
 
   As a developer binding settings from configuration
   I want a value converted the way .NET does it, and a value that does not convert to fail by name

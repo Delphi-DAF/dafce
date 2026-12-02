@@ -42,7 +42,7 @@ end;
 initialization
 
 Feature('''
-Feature MediatR registration is reproducible @mediatr @composition
+MediatR registration is reproducible @mediatr @composition
 
   As a spec author
   I want composing twice in one process to give the same result

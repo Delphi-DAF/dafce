@@ -53,7 +53,7 @@ end;
 initialization
 
 Feature('''
-Feature Service collection composition @di @composition
+Service collection composition @di @composition
 
   As a package author
   I want to register defaults without overwriting what the application configured

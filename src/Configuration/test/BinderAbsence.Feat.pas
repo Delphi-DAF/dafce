@@ -180,7 +180,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration binder absence @configuration @binder @absence
+Configuration binder absence @configuration @binder @absence
 
   As a developer binding settings
   I want binding to write what the configuration says and not what it does not say

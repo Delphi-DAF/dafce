@@ -265,7 +265,7 @@ end;
 initialization
 
 Feature('''
-Feature Un destino de NNLog atiende a varios hilos sin corromperse @nnlog @targets @concurrency
+Un destino de NNLog atiende a varios hilos sin corromperse @nnlog @targets @concurrency
 
   Como quien registra desde una aplicacion multihilo
   Quiero que el destino serialice sus propias escrituras

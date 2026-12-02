@@ -99,7 +99,7 @@ end;
 initialization
 
 Feature('''
-Feature Linq operators @linq @operators
+Linq operators @linq @operators
 
   As a developer
   I want lazy fluent operators over a sequence
