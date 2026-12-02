@@ -10,6 +10,10 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **MiniSpec**: `--init` writes a `MiniSpec.ini` with the defaults and every other option commented out
+
 ### Changed
 
 - **MiniSpec**: the console report names the filter a run applies (`Filter: @unit`), also when it comes from `MiniSpec.ini`
@@ -17,7 +21,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Fixed
 
 - **MiniSpec**: the Background of a feature whose scenarios are all inside rules shows in the reports; it ran before each scenario, but no reporter showed it, and the exported `.feature` lost it
-- **MiniSpec**: the `MiniSpec.ini` that the first run creates holds the defaults; it saved that run's `-f`, `--dry-run`, `--pause` and `-r`, and every later run applied them without being asked: a run without `-f` could run part of the suite and pass
+- **MiniSpec**: a run no longer writes `MiniSpec.ini`: the first run created it with its `-f`, `--dry-run`, `--pause` and `-r`, and every later run applied them without being asked, so a run without `-f` could run part of the suite and pass
 
 ## [2.1.0] - 2026-12-01
 

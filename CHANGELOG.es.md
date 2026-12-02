@@ -10,6 +10,10 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+### Added
+
+- **MiniSpec**: `--init` escribe un `MiniSpec.ini` con los valores por defecto y el resto de opciones comentadas
+
 ### Changed
 
 - **MiniSpec**: el informe de consola nombra el filtro que aplica una ejecución (`Filter: @unit`), también cuando viene de `MiniSpec.ini`
@@ -17,7 +21,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Fixed
 
 - **MiniSpec**: el Background de una feature cuyos escenarios están todos dentro de reglas sale en los informes; se ejecutaba antes de cada escenario, pero ningún reporter lo mostraba, y el `.feature` exportado lo perdía
-- **MiniSpec**: el `MiniSpec.ini` que crea la primera ejecución lleva los valores por defecto; guardaba el `-f`, `--dry-run`, `--pause` y `-r` de esa ejecución, y todas las siguientes los aplicaban sin pedirlos: una ejecución sin `-f` podía correr parte de la suite y salir en verde
+- **MiniSpec**: una ejecución ya no escribe `MiniSpec.ini`: la primera lo creaba con su `-f`, `--dry-run`, `--pause` y `-r`, y todas las siguientes los aplicaban sin pedirlos, así que una ejecución sin `-f` podía correr parte de la suite y salir en verde
 
 ## [2.1.0] - 2026-12-01
 

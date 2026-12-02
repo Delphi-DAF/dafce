@@ -146,7 +146,7 @@ Compatible con GitHub Actions, GitLab CI, Jenkins, Azure DevOps.
 MisSpecs.exe -r console -r junit:output=results.xml -r json:output=report.json
 ```
 
-O configura vía `MiniSpec.ini` (se crea automáticamente en la primera ejecución):
+O configura vía `MiniSpec.ini` (`--init` escribe uno):
 
 ```ini
 [minispec]

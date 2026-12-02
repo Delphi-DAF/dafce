@@ -15,6 +15,7 @@
 | `-r, --reporter <spec>` | Reporter with options (see [Reporters](reporters.md)) |
 | `--pause` | Wait for key at end |
 | `--dry-run` | List scenarios without executing |
+| `--init` | Write a `MiniSpec.ini` with every option, and exit |
 | `--stacktrace` | Show full stack trace on errors |
 | `--strict-pending` | Treat pending specs as failures (exit code 1) |
 | `--allow-undefined` | Undefined steps do not set the exit code (still counted and reported) |
@@ -61,7 +62,7 @@ MyApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 ## Configuration File
 
-If a `MiniSpec.ini` file does not exist in the executable directory, MiniSpec creates one with default settings on first run. On subsequent runs, options are loaded from this file. The options of that first run are not saved: its `-f`, `--dry-run`, `--pause` or `-r` apply to it only.
+MiniSpec reads `MiniSpec.ini` from the executable directory, if there is one, and never writes it: `--init` writes one with the defaults and every other option commented out.
 
 Command line options **always take priority** over the file. The console report names the filter a run applies (`Filter: @unit`), also when it comes from the file. See [Reporters](reporters.md) for full INI syntax.
 

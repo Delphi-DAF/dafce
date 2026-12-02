@@ -60,7 +60,7 @@ By default waits 3 seconds for browser connection. Use `wait=0` to disable.
 
 ## Configuration File
 
-MiniSpec creates `MiniSpec.ini` in the executable directory if it doesn't exist, with the defaults. A file that uses every section looks like this:
+MiniSpec reads `MiniSpec.ini` from the executable directory; `--init` writes one. A file that uses every section looks like this:
 
 ```ini
 [minispec]

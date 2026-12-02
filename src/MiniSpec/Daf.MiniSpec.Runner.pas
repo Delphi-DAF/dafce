@@ -630,9 +630,13 @@ begin
     else
       Ini.WriteString(SEC_MINISPEC, 'reporters', 'console');
 
-    // El filtro, la pausa y el dry-run son de una ejecución, y no se escriben: el .ini que se crea
-    // solo no puede decidir qué hacen las siguientes. LoadFromFile los sigue leyendo, porque quien
-    // los escribe a mano en el .ini sí lo decide.
+    // Opciones globales
+    if not FFilter.IsEmpty then
+      Ini.WriteString(SEC_MINISPEC, 'filter', FFilter);
+    if FPause then
+      Ini.WriteString(SEC_MINISPEC, 'pause', 'true');
+    if FDryRun then
+      Ini.WriteString(SEC_MINISPEC, 'dry-run', 'true');
 
     // Opciones por listener
     for Pair in FReporterOptions do

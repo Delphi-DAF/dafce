@@ -3,8 +3,8 @@
 // Lo que aplica una ejecución sale de sus argumentos y de lo que alguien escribió en MiniSpec.ini,
 // nunca de lo que pidió otra ejecución: un filtro, un dry-run o una pausa que se arrastran cambian
 // el resultado de las siguientes sin que nadie los pida, y una ejecución parcial se lee igual que
-// una completa. El .ini se prueba en una carpeta temporal, porque el de verdad está junto al
-// ejecutable.
+// una completa. Por eso una ejecución lee el .ini y no lo escribe nunca: lo escribe --init, que se
+// pide. El .ini se prueba en una carpeta temporal, porque el de verdad está junto al ejecutable.
 
 interface
 
@@ -24,6 +24,7 @@ type
   TArgsMiniSpec = class(TMiniSpec)
   public
     procedure Parse(const Args: TArray<string>; const ConfigFile: string);
+    function Init(const ConfigFile: string): Boolean;
   end;
 
   /// El informe de consola tal cual, sin pasar por la consola.
@@ -48,10 +49,11 @@ type
     FRun: TSpecRun;
     FConsole: TCapturedConsole;
   public
+    InitWrote: Boolean;
     constructor Create;
     destructor Destroy; override;
     function ConfigFile: string;
-    /// Una ejecución que lee el .ini de la carpeta, y lo crea si no está.
+    /// Una ejecución que lee el .ini de la carpeta, si lo hay.
     function NewRun(const Args: TArray<string>): TArgsMiniSpec;
     /// La ejecución que se observa.
     property Later: TArgsMiniSpec read FLater write FLater;
@@ -63,6 +65,11 @@ type
 procedure TArgsMiniSpec.Parse(const Args: TArray<string>; const ConfigFile: string);
 begin
   ParseArgs(Args, ConfigFile);
+end;
+
+function TArgsMiniSpec.Init(const ConfigFile: string): Boolean;
+begin
+  Result := InitConfig(ConfigFile);
 end;
 
 constructor TCapturedConsole.Create;
@@ -117,11 +124,12 @@ begin
   Result.Parse(Args, ConfigFile);
 end;
 
-/// La primera ejecución en la carpeta: crea el .ini y se descarta.
-procedure FirstRun(W: TRunOptionsWorld; const Args: TArray<string>);
+function ConfigFileState(W: TRunOptionsWorld): string;
 begin
-  W.NewRun(Args).Free;
-  CheckGiven(FileExists(W.ConfigFile)).ToBeTrue;
+  if FileExists(W.ConfigFile) then
+    Result := 'there is a MiniSpec.ini'
+  else
+    Result := 'there is no MiniSpec.ini';
 end;
 
 function IniValue(W: TRunOptionsWorld; const Section, Key: string): string;
@@ -146,84 +154,30 @@ The options a run applies @run-options
 
 .UseWorld<TRunOptionsWorld>
 
-.Rule('The MiniSpec.ini that the first run creates holds the defaults, not what that run asked for')
+.Rule('A run reads MiniSpec.ini, and never writes it')
 
-  .Scenario('A filter of the first run does not carry over')
-    .Given('a first run with -f @unit created MiniSpec.ini', procedure(W: TRunOptionsWorld)
+  .Scenario('A run leaves no MiniSpec.ini behind')
+    .Given('a folder with no MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
-        FirstRun(W, ['-f', '@unit']);
+        CheckGiven(ConfigFileState(W)).ToEqual('there is no MiniSpec.ini');
       end)
-    .When('a later run reads it, with no arguments', procedure(W: TRunOptionsWorld)
+    .When('a run parses -f @unit --dry-run --pause -r junit:output=results.xml', procedure(W: TRunOptionsWorld)
       begin
-        W.Later := W.NewRun([]);
+        W.Later := W.NewRun(['-f', '@unit', '--dry-run', '--pause', '-r', 'junit:output=results.xml']);
       end)
-    .&Then('the later run has no filter', procedure(W: TRunOptionsWorld)
+    .&Then('the folder still has no MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
-        Expect(Format('filter: [%s]', [W.Later.Tags])).ToEqual('filter: []');
-      end)
-
-  .Scenario('A dry run of the first run does not carry over')
-    .Given('a first run with --dry-run created MiniSpec.ini', procedure(W: TRunOptionsWorld)
-      begin
-        FirstRun(W, ['--dry-run']);
-      end)
-    .When('a later run reads it, with no arguments', procedure(W: TRunOptionsWorld)
-      begin
-        W.Later := W.NewRun([]);
-      end)
-    .&Then('the later run is not a dry run', procedure(W: TRunOptionsWorld)
-      begin
-        Expect(W.Later.DryRun).ToBeFalse;
+        Expect(ConfigFileState(W)).ToEqual('there is no MiniSpec.ini');
       end)
 
-  .Scenario('A pause of the first run does not carry over')
-    .Given('a first run with --pause created MiniSpec.ini', procedure(W: TRunOptionsWorld)
+  // El síntoma, además del mecanismo: si algo vuelve a guardar las opciones de una ejecución, por
+  // la vía que sea, es esto lo que se nota.
+  .Scenario('Nothing a run asks for carries over to the next')
+    .Given('a first run with -f @unit --dry-run --pause, in a folder with no MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
-        FirstRun(W, ['--pause']);
+        W.NewRun(['-f', '@unit', '--dry-run', '--pause']).Free;
       end)
-    .When('a later run reads it, with no arguments', procedure(W: TRunOptionsWorld)
-      begin
-        W.Later := W.NewRun([]);
-      end)
-    .&Then('the later run does not pause', procedure(W: TRunOptionsWorld)
-      begin
-        Expect(W.Later.Pause).ToBeFalse;
-      end)
-
-  .Scenario('A reporter of the first run does not carry over')
-    .Given('a first run with -r junit:output=results.xml created MiniSpec.ini', procedure(W: TRunOptionsWorld)
-      begin
-        FirstRun(W, ['-r', 'junit:output=results.xml']);
-      end)
-    .When('a later run reads it, with no arguments', procedure(W: TRunOptionsWorld)
-      begin
-        W.Later := W.NewRun([]);
-      end)
-    .&Then('MiniSpec.ini names the console as its only reporter, with no options for junit', procedure(W: TRunOptionsWorld)
-      begin
-        Expect(Format('reporters: %s; junit output: %s',
-          [IniValue(W, 'minispec', 'reporters'), IniValue(W, 'reporter.junit', 'output')]))
-          .ToEqual('reporters: console; junit output: (none)');
-      end)
-
-  // El .ini se crea antes de aplicar los argumentos, así que lo de arriba no llega a SaveToFile. Lo
-  // que el programa fija en código sí llega, y se quedaría en el .ini aunque el código cambie.
-  .Scenario('A filter, a dry run or a pause set in code does not carry over')
-    .Given('a first run whose program sets the filter @unit, a dry run and a pause in code created MiniSpec.ini',
-      procedure(W: TRunOptionsWorld)
-      begin
-        var First := TArgsMiniSpec.Create;
-        try
-          First.Tags('@unit');
-          First.DryRun(True);
-          First.Pause(True);
-          First.Parse([], W.ConfigFile);
-        finally
-          First.Free;
-        end;
-        CheckGiven(FileExists(W.ConfigFile)).ToBeTrue;
-      end)
-    .When('a later run reads it, with no arguments and nothing set in code', procedure(W: TRunOptionsWorld)
+    .When('a later run parses no arguments', procedure(W: TRunOptionsWorld)
       begin
         W.Later := W.NewRun([]);
       end)
@@ -249,6 +203,61 @@ The options a run applies @run-options
     .&Then('the run filters by @unit', procedure(W: TRunOptionsWorld)
       begin
         Expect(W.Later.Tags).ToEqual('@unit');
+      end)
+
+.Rule('--init writes MiniSpec.ini with every option, and never overwrites one')
+
+  .Scenario('Init writes the defaults, and every other option commented out')
+    .Given('a folder with no MiniSpec.ini', procedure(W: TRunOptionsWorld)
+      begin
+        CheckGiven(ConfigFileState(W)).ToEqual('there is no MiniSpec.ini');
+      end)
+    .When('init writes MiniSpec.ini', procedure(W: TRunOptionsWorld)
+      begin
+        var Run := TArgsMiniSpec.Create;
+        try
+          W.InitWrote := Run.Init(W.ConfigFile);
+        finally
+          Run.Free;
+        end;
+      end)
+    .&Then('the file reads as the defaults: the console as reporter, and no filter, pause or dry run',
+      procedure(W: TRunOptionsWorld)
+      begin
+        Expect(Format('reporters: %s; filter: %s; pause: %s; dry-run: %s',
+          [IniValue(W, 'minispec', 'reporters'), IniValue(W, 'minispec', 'filter'),
+           IniValue(W, 'minispec', 'pause'), IniValue(W, 'minispec', 'dry-run')]))
+          .ToEqual('reporters: console; filter: (none); pause: (none); dry-run: (none)');
+      end)
+    // La plantilla es para descubrir lo que se puede configurar: cada opción tiene que estar escrita.
+    .&And('it names every option, and a reporter section', procedure(W: TRunOptionsWorld)
+      begin
+        var Text := TFile.ReadAllText(W.ConfigFile);
+        var Missing := '';
+        for var Option in TArray<string>.Create(';filter=', ';pause=', ';dry-run=', ';[reporter.') do
+          if not Text.Contains(Option) then
+            Missing := Missing + ' ' + Option;
+        Expect(Format('missing:[%s]', [Missing.Trim])).ToEqual('missing:[]');
+      end)
+
+  .Scenario('Init leaves alone a MiniSpec.ini that exists')
+    .Given('a MiniSpec.ini in which someone wrote filter=@unit', procedure(W: TRunOptionsWorld)
+      begin
+        TFile.WriteAllText(W.ConfigFile, '[minispec]' + sLineBreak + 'filter=@unit' + sLineBreak);
+      end)
+    .When('init is asked to write MiniSpec.ini', procedure(W: TRunOptionsWorld)
+      begin
+        var Run := TArgsMiniSpec.Create;
+        try
+          W.InitWrote := Run.Init(W.ConfigFile);
+        finally
+          Run.Free;
+        end;
+      end)
+    .&Then('it does not write, and the file still says filter=@unit', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(Format('wrote: %s; filter: %s', [BoolToStr(W.InitWrote, True), IniValue(W, 'minispec', 'filter')]))
+          .ToEqual('wrote: False; filter: @unit');
       end)
 
 .Rule('The console report says which filter the run applies')
