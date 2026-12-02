@@ -13,6 +13,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Fixed
 
 - **MiniSpec**: the Background of a feature whose scenarios are all inside rules shows in the reports; it ran before each scenario, but no reporter showed it, and the exported `.feature` lost it
+- **MiniSpec**: the `MiniSpec.ini` that the first run creates holds the defaults; it saved that run's `-f`, `--dry-run`, `--pause` and `-r`, and every later run applied them without being asked: a run without `-f` could run part of the suite and pass
 
 ## [2.1.0] - 2026-12-01
 

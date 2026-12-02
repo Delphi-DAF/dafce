@@ -32,6 +32,7 @@ uses
   JsonReport.Feat in 'JsonReport.Feat.pas',
   GivenState.Feat in 'GivenState.Feat.pas',
   GherkinComments.Feat in 'GherkinComments.Feat.pas',
+  RunOptions.Feat in 'RunOptions.Feat.pas',
   BackgroundReport.Feat in 'BackgroundReport.Feat.pas';
 
 begin

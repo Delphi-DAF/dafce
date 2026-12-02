@@ -13,6 +13,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Fixed
 
 - **MiniSpec**: el Background de una feature cuyos escenarios están todos dentro de reglas sale en los informes; se ejecutaba antes de cada escenario, pero ningún reporter lo mostraba, y el `.feature` exportado lo perdía
+- **MiniSpec**: el `MiniSpec.ini` que crea la primera ejecución lleva los valores por defecto; guardaba el `-f`, `--dry-run`, `--pause` y `-r` de esa ejecución, y todas las siguientes los aplicaban sin pedirlos: una ejecución sin `-f` podía correr parte de la suite y salir en verde
 
 ## [2.1.0] - 2026-12-01
 

@@ -45,15 +45,15 @@ type
     FRunMode: TRunMode;
     FQueryExpr: string;
     FConfigFile: string;
-    FConfigExisted: Boolean;
     class var FInstance: TMiniSpec;
   protected
     class function CreateSingleton: TMiniSpec;
     class function Instance: TMiniSpec; static;
     class procedure ParseReporterSpec(const Spec: string; out Name: string; out Options: TRunnerOptions);
     function CreateListener(const Name: string; const Options: TRunnerOptions): ISpecListener;
-    procedure LoadConfig;
-    procedure ParseArgs;
+    procedure ParseArgs; overload;
+    /// Lee ConfigFile, o lo crea si no existe, y aplica Args, que mandan sobre el .ini.
+    procedure ParseArgs(const Args: TArray<string>; const ConfigFile: string); overload;
     procedure ListTags;
     procedure QueryTags;
     procedure ShowBanner;
@@ -255,7 +255,6 @@ begin
   inherited;
   FRoot := TSpecRun.Create;
   FConfigFile := ExtractFilePath(ParamStr(0)) + 'MiniSpec.ini';
-  FConfigExisted := FileExists(FConfigFile);
 end;
 
 destructor TMiniSpec.Destroy;
@@ -437,32 +436,40 @@ begin
 end;
 {$ENDREGION}
 
-procedure TMiniSpec.LoadConfig;
+procedure TMiniSpec.ParseArgs;
 begin
-  // Solo cargar opciones desde archivo .ini si existe
-  // No crear listeners aquí - se hace en Run() basándose en la config final
-  FRoot.Options.LoadFromFile(FConfigFile);
+  var Args: TArray<string>;
+  SetLength(Args, ParamCount);
+  for var i := 1 to ParamCount do
+    Args[i - 1] := ParamStr(i);
+  ParseArgs(Args, FConfigFile);
 end;
 
-procedure TMiniSpec.ParseArgs;
+procedure TMiniSpec.ParseArgs(const Args: TArray<string>; const ConfigFile: string);
 var
   idxParam: Integer;
   function NextArg: string;
   begin
-    Inc(idxParam);
-    if idxParam <= ParamCount then
-      Result := ParamStr(idxParam)
+    if idxParam < Length(Args) then
+      Result := Args[idxParam]
     else
       Result := '';
+    Inc(idxParam);
   end;
 begin
-  // Primero cargar config desde archivo
-  LoadConfig;
+  // El .ini que no existe se crea ANTES de aplicar los argumentos, con lo que el programa trae de
+  // serie: guardar los de esta ejecución haría que su -f, su --dry-run o su --pause se siguieran
+  // aplicando en las siguientes sin que nadie los pidiera. Los listeners no se crean aquí, sino en
+  // Run(), con la configuración final.
+  if FileExists(ConfigFile) then
+    FRoot.Options.LoadFromFile(ConfigFile)
+  else
+    FRoot.Options.SaveToFile(ConfigFile);
 
-  // Luego procesar argumentos CLI (sobrescriben config)
+  // Luego los argumentos, que mandan sobre el .ini
   idxParam := 0;
   FRunMode := TRunMode.rmRun;
-  while idxParam <= ParamCount do
+  while idxParam < Length(Args) do
   begin
     var Param := NextArg;
     if (Param = '--filter') or (Param = '-f') then
@@ -489,10 +496,6 @@ begin
     else if Param = '--allow-undefined' then
       FRoot.Options.AllowUndefined := True;
   end;
-
-  // Guardar config si el archivo no existía
-  if not FConfigExisted then
-    FRoot.Options.SaveToFile(FConfigFile);
 end;
 
 procedure TMiniSpec.Run;
