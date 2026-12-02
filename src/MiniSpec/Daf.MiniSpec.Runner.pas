@@ -1161,10 +1161,15 @@ begin
   PushSpecContext(FContext);
   try
     // El contexto de suite envuelve a los hooks: se crea antes del primero y se destruye
-    // despues del ultimo, que es lo que significa «compartido por toda la suite».
-    SuiteImpl.SetUpSuiteContext;
+    // despues del ultimo, que es lo que significa «compartido por toda la suite». Un dry-run no
+    // ejecuta ninguno de los dos: solo preparan y recogen lo que se ejecuta.
+    var Executes := not FOptions.IsDryRun;
+    if Executes then
+      SuiteImpl.SetUpSuiteContext;
     try
-      var Prepared := FSuite.RunBeforeHooks;
+      var Prepared := True;
+      if Executes then
+        Prepared := FSuite.RunBeforeHooks;
       try
         // Se ejecutan TODAS las Features: el recuento debe reflejar el total definido, y cada
         // Feature/Rule/Scenario decide si corre o se marca Skip. Un Before de la suite que falla
@@ -1173,10 +1178,12 @@ begin
           for var F in FSuite.Features do
             F.Run(FOptions.SpecMatcher, FOptions.IsDryRun);
       finally
-        FSuite.RunAfterHooks;
+        if Executes then
+          FSuite.RunAfterHooks;
       end;
     finally
-      SuiteImpl.TearDownSuiteContext;
+      if Executes then
+        SuiteImpl.TearDownSuiteContext;
     end;
     // Se informa siempre, aunque no haya listeners: es lo que fija la suite en el runner, de donde
     // sale FeatureCount. Sin destinos declarados no imprime nada.

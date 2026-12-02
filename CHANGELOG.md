@@ -21,6 +21,8 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Fixed
 
 - **MiniSpec**: the Background of a feature whose scenarios are all inside rules shows in the reports; it ran before each scenario, but no reporter showed it, and the exported `.feature` lost it
+- **MiniSpec**: a filtered run (`-f`) no longer runs the `Before` and `After` hooks of a feature none of whose scenarios the filter keeps, nor builds its context; it paid for their set-up, and an `After` hook that failed made the run red
+- **MiniSpec**: a dry run (`--dry-run`) no longer runs the `Before` and `After` hooks, nor builds the contexts, of the suite and its features; they ran although no scenario did
 - **MiniSpec**: a run no longer writes `MiniSpec.ini`: the first run created it with its `-f`, `--dry-run`, `--pause` and `-r`, and every later run applied them without being asked, so a run without `-f` could run part of the suite and pass
 
 ## [2.1.0] - 2026-12-01

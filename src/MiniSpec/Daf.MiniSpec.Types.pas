@@ -2007,8 +2007,13 @@ begin
   FRunInfo.State := srsRunning;
   FRunInfo.Result := srrSuccess;
 
+  // El contexto y los hooks preparan y recogen lo que comparten SUS escenarios: si el filtro no deja
+  // ninguno, o es un dry-run, no hay nada que preparar, y un hook que falla teñiría de rojo una
+  // ejecución que no pidió esta feature. Sus reglas se recorren igual, para el recuento.
+  var Prepares := not DryRun and HasMatchingScenarios(Matcher);
+
   // Crear FeatureContext si se configuró uno
-  if Assigned(FContextCreator) then
+  if Prepares and Assigned(FContextCreator) then
   begin
     FFeatureContext := FContextCreator();
     SpecContext.Injector.Register(csFeature, FFeatureContext);
@@ -2018,17 +2023,18 @@ begin
 
   try
     // Execute Before hooks (once before all scenarios)
-    for var Hook in FBeforeHooks do
-    begin
-      Hook.Execute;
-      if Hook.RunInfo.Result in [srrFail, srrError] then
+    if Prepares then
+      for var Hook in FBeforeHooks do
       begin
-        FRunInfo.Result := srrError;
-        FRunInfo.SetError(Exception.Create(Hook.RunInfo.ErrMsg));
-        IncCount(rkFail);
-        Break;  // Stop on first hook failure
+        Hook.Execute;
+        if Hook.RunInfo.Result in [srrFail, srrError] then
+        begin
+          FRunInfo.Result := srrError;
+          FRunInfo.SetError(Exception.Create(Hook.RunInfo.ErrMsg));
+          IncCount(rkFail);
+          Break;  // Stop on first hook failure
+        end;
       end;
-    end;
 
     // Only run scenarios if Before hooks succeeded
     if FRunInfo.Result = srrSuccess then
@@ -2048,17 +2054,18 @@ begin
   end;
 
   // Execute After hooks (once after all scenarios, even if there were errors)
-  for var Hook in FAfterHooks do
-  begin
-    Hook.Execute;
-    if Hook.RunInfo.Result in [srrFail, srrError] then
+  if Prepares then
+    for var Hook in FAfterHooks do
     begin
-      FRunInfo.Result := srrError;
-      FRunInfo.SetError(Exception.Create(Hook.RunInfo.ErrMsg));
-      IncCount(rkFail);
-      // Continue executing remaining After hooks for cleanup
+      Hook.Execute;
+      if Hook.RunInfo.Result in [srrFail, srrError] then
+      begin
+        FRunInfo.Result := srrError;
+        FRunInfo.SetError(Exception.Create(Hook.RunInfo.ErrMsg));
+        IncCount(rkFail);
+        // Continue executing remaining After hooks for cleanup
+      end;
     end;
-  end;
 
   // Destruir FeatureContext
   if Assigned(FFeatureContext) then
