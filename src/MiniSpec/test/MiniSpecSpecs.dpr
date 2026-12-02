@@ -28,6 +28,7 @@ uses
   BackgroundSteps.Feat in 'BackgroundSteps.Feat.pas',
   ScenarioOutline.Feat in 'ScenarioOutline.Feat.pas',
   SuiteHooks.Feat in 'SuiteHooks.Feat.pas',
+  HooksFilter.Feat in 'HooksFilter.Feat.pas',
   JUnitReport.Feat in 'JUnitReport.Feat.pas',
   JsonReport.Feat in 'JsonReport.Feat.pas',
   GivenState.Feat in 'GivenState.Feat.pas',
