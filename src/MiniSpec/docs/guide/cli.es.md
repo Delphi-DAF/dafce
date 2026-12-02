@@ -63,7 +63,7 @@ MiApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 Si no existe un archivo `MiniSpec.ini` en el directorio del ejecutable, MiniSpec crea uno con opciones por defecto en la primera ejecución. En ejecuciones posteriores, las opciones se cargan de este archivo. Las opciones de esa primera ejecución no se guardan: su `-f`, `--dry-run`, `--pause` o `-r` se aplican solo a ella.
 
-Las opciones de línea de comandos **siempre tienen prioridad** sobre el archivo. Ver [Reporters](reporters.es.md) para la sintaxis completa del INI.
+Las opciones de línea de comandos **siempre tienen prioridad** sobre el archivo. El informe de consola nombra el filtro que aplica una ejecución (`Filter: @unit`), también cuando viene del archivo. Ver [Reporters](reporters.es.md) para la sintaxis completa del INI.
 
 ```ini
 [minispec]

@@ -10,6 +10,10 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+### Changed
+
+- **MiniSpec**: el informe de consola nombra el filtro que aplica una ejecución (`Filter: @unit`), también cuando viene de `MiniSpec.ini`
+
 ### Fixed
 
 - **MiniSpec**: el Background de una feature cuyos escenarios están todos dentro de reglas sale en los informes; se ejecutaba antes de cada escenario, pero ningún reporter lo mostraba, y el `.feature` exportado lo perdía

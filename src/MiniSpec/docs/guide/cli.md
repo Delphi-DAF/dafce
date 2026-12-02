@@ -63,7 +63,7 @@ MyApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 If a `MiniSpec.ini` file does not exist in the executable directory, MiniSpec creates one with default settings on first run. On subsequent runs, options are loaded from this file. The options of that first run are not saved: its `-f`, `--dry-run`, `--pause` or `-r` apply to it only.
 
-Command line options **always take priority** over the file. See [Reporters](reporters.md) for full INI syntax.
+Command line options **always take priority** over the file. The console report names the filter a run applies (`Filter: @unit`), also when it comes from the file. See [Reporters](reporters.md) for full INI syntax.
 
 ```ini
 [minispec]
