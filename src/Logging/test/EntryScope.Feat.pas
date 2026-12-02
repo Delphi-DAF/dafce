@@ -140,7 +140,7 @@ end;
 initialization
 
 Feature('''
-Feature The scope of an entry travels apart from its message @logging @scope
+The scope of an entry travels apart from its message @logging @scope
 
   As someone who writes a logging provider
   I want the message of an entry to be its message and nothing else, with the scope apart

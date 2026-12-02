@@ -116,7 +116,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory row model & projection @inmemory @projection
+SQLCute in-memory row model & projection @inmemory @projection
 
   As a developer
   I want dynamic IRow access and optional typed projection over a single source

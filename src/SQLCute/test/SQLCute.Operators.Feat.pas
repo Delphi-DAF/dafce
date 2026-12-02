@@ -40,7 +40,7 @@ end;
 initialization
 
 Feature('''
-Feature Un operador escrito como texto se lee siempre igual @sqlcute @where @operators
+Un operador escrito como texto se lee siempre igual @sqlcute @where @operators
 
   Como quien escribe una condicion con Where(col, op, valor)
   Quiero que cada operador que la documentacion admite se traduzca al mismo operador del arbol

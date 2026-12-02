@@ -80,7 +80,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line grammar @commandline @grammar
+Command line grammar @commandline @grammar
 
   As a developer writing a console application
   I want to declare commands, options and positional arguments

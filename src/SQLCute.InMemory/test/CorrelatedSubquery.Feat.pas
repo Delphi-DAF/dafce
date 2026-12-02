@@ -203,7 +203,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory correlated subqueries @inmemory @subquery
+SQLCute in-memory correlated subqueries @inmemory @subquery
 
   As a developer running in memory the query I also send to the database
   I want a subquery of the WHERE to read the row of the outer query

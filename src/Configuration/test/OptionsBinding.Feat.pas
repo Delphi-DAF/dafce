@@ -198,7 +198,7 @@ end;
 initialization
 
 Feature('''
-Feature A configuration section arrives as settings with an owner @configuration @options
+A configuration section arrives as settings with an owner @configuration @options
 
   As an application author
   I want a service to receive a configuration section as a typed object it does not own

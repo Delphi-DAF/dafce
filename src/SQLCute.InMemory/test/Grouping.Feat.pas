@@ -219,7 +219,7 @@ end;
 initialization
 
 Feature('''
-Feature SQLCute in-memory grouping @inmemory @grouping
+SQLCute in-memory grouping @inmemory @grouping
 
   As a developer grouping rows in memory
   I want HAVING to evaluate what SQL evaluates, and to be told what it cannot

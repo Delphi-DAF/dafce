@@ -49,7 +49,7 @@ end;
 initialization
 
 Feature('''
-Feature Linq @linq
+Linq @linq
 
   As a developer
   I want a deferred, ref-counted sequence that is a plain IEnumerable<T>

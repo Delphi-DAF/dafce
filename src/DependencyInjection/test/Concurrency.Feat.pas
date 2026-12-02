@@ -1088,7 +1088,7 @@ end;
 initialization
 
 Feature('''
-Feature Resolving from several threads at once @di @concurrency
+Resolving from several threads at once @di @concurrency
 
   As the author of a server that opens a scope per request
   I want the container to build each registration once and hand the same instance to every thread

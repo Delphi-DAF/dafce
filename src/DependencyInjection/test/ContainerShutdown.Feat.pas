@@ -209,7 +209,7 @@ end;
 initialization
 
 Feature('''
-Feature Container shutdown leaves a defined state @di @lifetime @shutdown
+Container shutdown leaves a defined state @di @lifetime @shutdown
 
   As an application author
   I want a closed container to say so instead of crashing or half-answering

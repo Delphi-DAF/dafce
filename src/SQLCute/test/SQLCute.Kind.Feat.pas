@@ -114,7 +114,7 @@ end;
 initialization
 
 Feature('''
-Feature Statement kind @sqlcute @kind
+Statement kind @sqlcute @kind
 
   As a SQLCute query
   I want to declare which statement I am

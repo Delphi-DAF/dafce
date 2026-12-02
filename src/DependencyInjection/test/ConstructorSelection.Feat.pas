@@ -324,7 +324,7 @@ end;
 initialization
 
 Feature('''
-Feature Constructor selection @di @constructor-selection
+Constructor selection @di @constructor-selection
 
   As whoever registers a class in the container
   I want to know which constructor builds it, and a constructor nobody can satisfy to fail

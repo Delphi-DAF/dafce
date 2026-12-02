@@ -139,7 +139,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration binder key name @configuration @binder @keyname
+Configuration binder key name @configuration @binder @keyname
 
   As a developer binding settings
   I want a member to declare the configuration key it is read from

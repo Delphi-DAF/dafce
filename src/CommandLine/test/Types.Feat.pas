@@ -278,7 +278,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line types @commandline @types
+Command line types @commandline @types
 
   As a developer writing a console application
   I want the engine to convert the types a command line really uses, and to accept a

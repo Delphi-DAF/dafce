@@ -174,7 +174,7 @@ end;
 initialization
 
 Feature('''
-Feature A pipeline with no destination is not a pipeline @logging @pipeline @composition
+A pipeline with no destination is not a pipeline @logging @pipeline @composition
 
   As someone who composes an application
   I want composing logging with no destination to fail where I compose it

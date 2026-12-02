@@ -201,7 +201,7 @@ end;
 initialization
 
 Feature('''
-Feature The startup report changes hands when the provider exists @hosting @bootstrap @logging
+The startup report changes hands when the provider exists @hosting @bootstrap @logging
 
   As an application author
   I want to know who reports before BuildServiceProvider and who reports after

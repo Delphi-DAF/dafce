@@ -57,7 +57,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line text @commandline @text
+Command line text @commandline @text
 
   As someone who receives the whole invocation in one string
   I want it split as the command line splits it

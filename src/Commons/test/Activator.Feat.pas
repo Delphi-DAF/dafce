@@ -56,7 +56,7 @@ end;
 initialization
 
 Feature('''
-Feature Activator @activator
+Activator @activator
 
   As a framework developer
   I want to create instances dynamically via TActivator

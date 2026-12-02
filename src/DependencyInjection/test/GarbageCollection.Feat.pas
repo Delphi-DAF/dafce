@@ -199,7 +199,7 @@ end;
 initialization
 
 Feature('''
-Feature Scope shutdown reference accounting @di @lifetime
+Scope shutdown reference accounting @di @lifetime
 
   As an application author
   I want closing a scope to release exactly the references the scope held

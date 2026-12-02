@@ -202,7 +202,7 @@ end;
 initialization
 
 Feature('''
-Feature Attribute routing @routing
+Attribute routing @routing
 
   As an application serving HTTP
   I want a request to reach a controller method by attribute, built by the container

@@ -14,7 +14,7 @@ uses
 initialization
 
 Feature('''
-Feature Service decoration @di @composition @decorate
+Service decoration @di @composition @decorate
 
   As an application author
   I want to wrap a registration made by someone else

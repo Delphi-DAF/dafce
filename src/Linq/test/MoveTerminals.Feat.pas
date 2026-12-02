@@ -68,7 +68,7 @@ end;
 initialization
 
 Feature('''
-Feature Terminals that move elements out of the source list @linq @move
+Terminals that move elements out of the source list @linq @move
 
   As a developer who keeps a list and wants part of it in another
   I want a terminal that takes the selected elements out of the source as it delivers them

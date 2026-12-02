@@ -113,7 +113,7 @@ end;
 initialization
 
 Feature('''
-Feature Command line tokenizing @commandline @tokens
+Command line tokenizing @commandline @tokens
 
   As someone reviewing a change that makes the parser more permissive
   I want the rewriting of tokens specified apart from the grammar

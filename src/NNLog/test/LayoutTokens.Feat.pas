@@ -135,7 +135,7 @@ end;
 initialization
 
 Feature('''
-Feature El layout de NNLog escribe el ambito, y no se calla un token que nadie atiende @nnlog @layout
+El layout de NNLog escribe el ambito, y no se calla un token que nadie atiende @nnlog @layout
 
   Como quien adjunta contexto a un bloque de lineas con BeginScope
   Quiero que ese contexto llegue a la salida, y que un token sin renderer se note

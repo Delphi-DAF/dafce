@@ -102,7 +102,7 @@ end;
 initialization
 
 Feature('''
-Feature Configuration manager @configuration @manager
+Configuration manager @configuration @manager
 
   As a developer composing startup
   I want the configuration I am building to be readable while I build it

@@ -47,7 +47,7 @@ end;
 initialization
 
 Feature('''
-Feature Whether names tell cases apart @commandline @case
+Whether names tell cases apart @commandline @case
 
   As the author of a tool
   I want to decide whether -v and -V are one option or two

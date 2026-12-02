@@ -64,7 +64,7 @@ end;
 initialization
 
 Feature('''
-Feature Chained configuration source @configuration @chained
+Chained configuration source @configuration @chained
 
   As a developer composing configuration
   I want to seed a builder from an IConfiguration that is already resolved

@@ -207,7 +207,7 @@ end;
 initialization
 
 Feature('''
-Feature Parar el host lo para entero aunque algo falle @hosting @lifetime @shutdown
+Parar el host lo para entero aunque algo falle @hosting @lifetime @shutdown
 
   Como quien escribe un servicio alojado que puede fallar al pararse
   Quiero que su fallo no deje sin parar a los demas ni el host a medias

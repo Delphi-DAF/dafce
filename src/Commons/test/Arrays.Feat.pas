@@ -34,7 +34,7 @@ uses
 initialization
 
 Feature('''
-Feature Commons eager collection @commons @arrays
+Commons eager collection @commons @arrays
 
   As a developer using Commons' eager TSmartArray<T>
   I want its filter and mapper operators to speak the framework's vocabulary

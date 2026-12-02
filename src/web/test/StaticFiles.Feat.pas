@@ -105,7 +105,7 @@ end;
 initialization
 
 Feature('''
-Feature Static files @web @static
+Static files @web @static
 
   As an application serving HTTP
   I want the router to serve files only from the root I declare

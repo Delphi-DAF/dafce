@@ -316,7 +316,7 @@ end;
 initialization
 
 Feature('''
-Feature Releasing a scope releases what it resolved @di @lifetime @scope
+Releasing a scope releases what it resolved @di @lifetime @scope
 
   As an application author serving one unit of work per scope
   I want releasing the scope to destroy the services it created

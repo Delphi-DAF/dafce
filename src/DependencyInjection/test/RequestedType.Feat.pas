@@ -205,7 +205,7 @@ end;
 initialization
 
 Feature('''
-Feature A hand-written factory knows what it is being asked for @di @factory @requested-type
+A hand-written factory knows what it is being asked for @di @factory @requested-type
 
   As an application author
   I want a hand-written factory to receive the type being resolved, not only the provider

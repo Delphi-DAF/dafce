@@ -114,7 +114,7 @@ end;
 initialization
 
 Feature('''
-Feature Una fuente que Linq posee @linq @owned
+Una fuente que Linq posee @linq @owned
 
   Como quien consulta con Linq una lista que nadie mas guarda
   Quiero que Linq se quede con la lista y la libere cuando ya no se use

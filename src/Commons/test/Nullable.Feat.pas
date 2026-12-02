@@ -36,7 +36,7 @@ end;
 initialization
 
 Feature('''
-Feature Nullable @nullable @commons
+Nullable @nullable @commons
 
   As a developer
   I want an Optional/Maybe value type

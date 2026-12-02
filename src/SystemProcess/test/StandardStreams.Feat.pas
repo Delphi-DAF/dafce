@@ -219,7 +219,7 @@ end;
 initialization
 
 Feature('''
-Feature Cada flujo del hijo va adonde se declara @systemprocess @process @streams
+Cada flujo del hijo va adonde se declara @systemprocess @process @streams
 
   Como quien lanza un proceso hijo desde una aplicacion DAF
   Quiero decidir adonde va cada uno de sus flujos

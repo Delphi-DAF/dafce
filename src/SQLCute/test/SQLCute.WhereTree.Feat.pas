@@ -152,7 +152,7 @@ end;
 initialization
 
 Feature('''
-Feature WhereTree @wheretree @sqlcute
+WhereTree @wheretree @sqlcute
 
   As the shared WHERE normalizer
   I want a flat clause list turned into a precedence-correct boolean tree

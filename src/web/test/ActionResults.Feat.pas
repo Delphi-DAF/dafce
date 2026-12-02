@@ -139,7 +139,7 @@ end;
 initialization
 
 Feature('''
-Feature Action results @results
+Action results @results
 
   As an action author
   I want to return what happened rather than write to the response

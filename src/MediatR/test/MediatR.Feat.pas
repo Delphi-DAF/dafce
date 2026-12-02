@@ -441,7 +441,7 @@ end;
 initialization
 
 Feature('''
-Feature MediatR @mediatr
+MediatR @mediatr
 
   As a developer
   I want to use the Mediator pattern for in-process messaging

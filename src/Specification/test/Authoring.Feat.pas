@@ -94,7 +94,7 @@ end;
 initialization
 
 Feature('''
-Feature Expression authoring @expressions @authoring
+Expression authoring @expressions @authoring
 
   As a developer writing a query condition
   I want operators to build the tree for me

@@ -221,7 +221,7 @@ end;
 initialization
 
 Feature('''
-Feature Replacing the help and the version actions @commandline @helpactions
+Replacing the help and the version actions @commandline @helpactions
 
   As a developer writing a console application
   I want to put something of my own above the help and the version
