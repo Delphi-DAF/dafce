@@ -38,12 +38,31 @@ WHY IT FAILS LOUDLY WHEN IT FINDS NOTHING
 Move the tests, rename the suffix, or break the glob, and a check that only reports what it found
 would print "0 offenders" -- success and total blindness spelling the same word. Sweeping zero
 units is a failure here, not a pass.
+
+A TITLE THAT REPEATS THE KEYWORD
+--------------------------------
+The title of a feature is what follows the keyword, and the runner writes the keyword itself.
+Measured 2026-12-01: 130 of the 173 features of a full run printed as `Feature: Feature ...`,
+because their titles were written as the first line of a `.feature` file without its colon --
+`Feature Configuration manager`. Almost every module had some, while the guide never writes a
+title that way. The exported `.feature` carries the repeated word too.
+
+So every `Feature(` whose first argument is a string literal is read, nested fixtures included,
+and its title must not start with `Feature` or `Característica`, the keywords MiniSpec writes. A
+title that legitimately starts with that word is rewritten, not exempted. The count of titles read
+is printed, and reading none while there are units is a failure: the pattern stopped matching.
 """
 import pathlib
+import re
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# The first line of the title: after `Feature('` or after the line break of `Feature('''`. The
+# `(?<!\w)` keeps `IFeature(` and the like out, and lets `.Feature(` after `Comment()` in.
+TITLE = re.compile(r"(?<!\w)Feature\(\s*(?:'''[ \t]*\r?\n[ \t]*|')([^\r\n']*)")
+KEYWORD = re.compile(r"(?i)(feature|característica)\b")
 
 
 def tracked_feat_units():
@@ -62,16 +81,34 @@ def main():
         return 2
 
     offenders = []
+    keyword_titles = []
+    titles_read = 0
     for p in units:
         text = p.read_bytes().decode("utf-8-sig", errors="replace")
         if "Feature(" not in text:
             offenders.append(p.relative_to(ROOT))
+        for m in TITLE.finditer(text):
+            titles_read += 1
+            title = m.group(1).strip()
+            if KEYWORD.match(title):
+                line = text.count("\n", 0, m.start(1)) + 1
+                keyword_titles.append((p.relative_to(ROOT), line, title))
+
+    if units and not titles_read:
+        print("FAIL feat units · read 0 feature titles: the title pattern is broken, not the tree",
+              file=sys.stderr)
+        return 2
 
     for o in offenders:
         print(f"  {o}: no Feature( -- a `.Feat` unit with no feature")
-    verdict = "FAIL" if offenders else "ok"
-    print(f"{verdict} feat units · {len(units)} unit(s) swept, {len(offenders)} without a feature")
-    return 1 if offenders else 0
+    for path, line, title in keyword_titles:
+        print(f"  {path}:{line}: the title starts with the keyword, and prints as "
+              f"\"Feature: {title}\" -- drop the word")
+    failed = offenders or keyword_titles
+    verdict = "FAIL" if failed else "ok"
+    print(f"{verdict} feat units · {len(units)} unit(s) swept, {len(offenders)} without a feature · "
+          f"{titles_read} title(s) read, {len(keyword_titles)} starting with the keyword")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
