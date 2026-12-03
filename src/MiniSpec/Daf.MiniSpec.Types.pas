@@ -399,9 +399,9 @@ type
     function ConsumeCapturedRaise: TCapturedRaise;
     function GetFailedStep: IScenarioStep;
     /// <summary>
-    ///   Ends this scenario without running it, as Pending or Undefined: what a step of its
-    ///   Background with that result decides. Its steps are left Skipped and it counts with that
-    ///   result, so, like MarkAsError, it replaces the run.
+    ///   Ends this scenario without running it, as Pending or Undefined --what a step of its
+    ///   Background with that result decides-- or as Skipped, in a dry run. Its steps are left
+    ///   Skipped and it counts with that result, so, like MarkAsError, it replaces the run.
     /// </summary>
     procedure SkipWith(const Outcome: TSpecRunResult);
     property StepsWhen: TList<IScenarioStep> read GetStepsWhen;
@@ -734,7 +734,7 @@ type
     function &Then(const Desc: string; Step: TStepProc<T>) : TScenario<T>; overload;
     function &Then(const Desc: string; const Table: TDataTable; Step: TStepProc<T>): TScenario<T>; overload;
     procedure Run(World: TObject);override;
-    procedure SkipWith(const Outcome: TSpecRunResult);
+    procedure SkipWith(const Outcome: TSpecRunResult); virtual;
     property Feature: IFeature read GetFeature;
     property ExampleMeta: TExampleMeta read GetExampleMeta;
     property StepsGiven: TList<IScenarioStep> read GetStepsGiven;
@@ -766,6 +766,11 @@ type
     ///   and the Background that the rule prepares for it.
     /// </summary>
     procedure Run(World: TObject); override;
+    /// <summary>
+    ///   Ends each row with Outcome, so each counts, as when they run. Without rows it ends as a
+    ///   scenario.
+    /// </summary>
+    procedure SkipWith(const Outcome: TSpecRunResult); override;
     property Headers: TArray<string> read GetHeaders;
     property Examples: TList<IScenario> read GetExamples;
   end;
@@ -876,6 +881,9 @@ type
   private
     function RunBackground(World: T): TSpecRunResult;
     function RunCheckedBackground(const Background: IBackground; World: T): TSpecRunResult;
+    /// Deja Skipped los steps de los Background que prepararían sus escenarios: los de la feature y
+    /// los suyos, los mismos que RunBackground ejecuta.
+    procedure SkipBackground;
     function GetScenarios: TList<IScenario>;
     function CreateWorld: T;
   public
@@ -1701,7 +1709,7 @@ end;
 
 procedure TScenario<T>.SkipWith(const Outcome: TSpecRunResult);
 begin
-  Assert(Outcome in [srrPending, srrUndefined]);
+  Assert(Outcome in [srrPending, srrUndefined, srrSkipped]);
   for var Step in FStepsGiven do
     Step.MarkAsSkipped;
   for var Step in FStepsWhen do
@@ -1711,10 +1719,11 @@ begin
   FRunInfo.Clear;
   FRunInfo.Result := Outcome;
   FRunInfo.State := srsFinished;
-  if Outcome = srrPending then
-    IncCount(rkPending)
-  else
-    IncCount(rkUndefined);
+  case Outcome of
+    srrPending: IncCount(rkPending);
+    srrUndefined: IncCount(rkUndefined);
+    srrSkipped: IncCount(rkSkipped);
+  end;
 end;
 
 function TScenario<T>.When(const Desc: string; Step: TStepProc<T>): TScenario<T>;
@@ -1837,6 +1846,19 @@ begin
     end;
   end;
 
+  FRunInfo.State := srsFinished;
+end;
+
+procedure TScenarioOutline<T>.SkipWith(const Outcome: TSpecRunResult);
+begin
+  if FExamples.Count = 0 then
+  begin
+    inherited;
+    Exit;
+  end;
+  for var Example in FExamples do
+    Example.SkipWith(Outcome);
+  FRunInfo.Result := Outcome;
   FRunInfo.State := srsFinished;
 end;
 
@@ -2271,6 +2293,16 @@ begin
         Step.MarkAsSkipped;
 end;
 
+procedure TRule<T>.SkipBackground;
+begin
+  if Assigned(FFeature) and Assigned(FFeature.BackGround) then
+    for var Step in FFeature.BackGround.StepsGiven do
+      Step.MarkAsSkipped;
+  if Assigned(FBackground) then
+    for var Step in FBackground.StepsGiven do
+      Step.MarkAsSkipped;
+end;
+
 function TRule<T>.RunCheckedBackground(const Background: IBackground; World: T): TSpecRunResult;
 begin
   // Un Background que falla deja sin sentido el escenario que prepara: se corta aqui, como
@@ -2319,12 +2351,17 @@ begin
       if Assigned(Matcher) then
         ShouldExecute := Matcher(Scenario);
 
-      // Verificar modo DryRun
-      if ShouldExecute and DryRun then
-        ShouldExecute := False;
-
       if not ShouldExecute then
         Continue;
+
+      // Un dry-run termina sin ejecutarlos los escenarios que el filtro deja, y lo que los
+      // prepararía: así los informes listan lo que la ejecución cubriría, y el resumen lo cuenta.
+      if DryRun then
+      begin
+        SkipBackground;
+        Scenario.SkipWith(srrSkipped);
+        Continue;
+      end;
 
       // Lo que falle preparando un escenario --construir su World, inyectarlo, el Background--
       // es un fallo de ese escenario: se marca y se cuenta como cualquier otro suyo, y los que

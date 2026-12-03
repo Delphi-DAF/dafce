@@ -14,7 +14,7 @@
 | `-q, --query <expr>` | Show matching scenarios (without executing) |
 | `-r, --reporter <spec>` | Reporter with options (see [Reporters](reporters.md)) |
 | `--pause` | Wait for key at end |
-| `--dry-run` | List scenarios without executing |
+| `--dry-run` | List the scenarios the run would execute, as skipped (`~`), without executing them or any hook |
 | `--init` | Write a `MiniSpec.ini` with every option, and exit |
 | `--stacktrace` | Show full stack trace on errors |
 | `--strict-pending` | Treat pending specs as failures (exit code 1) |
