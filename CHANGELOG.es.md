@@ -10,6 +10,8 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-03
+
 ### Added
 
 - **MiniSpec**: `--init` escribe un `MiniSpec.ini` con los valores por defecto y el resto de opciones comentadas
@@ -465,7 +467,8 @@ Los cambios que rompen una aplicación, al compilar o en ejecución, están reco
 - Framework de tests BDD MiniSpec
 - Proyectos de ejemplo: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Delphi-DAF/dafce/compare/v1.5.0...v1.6.0

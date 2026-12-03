@@ -10,6 +10,8 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-03
+
 ### Added
 
 - **MiniSpec**: `--init` writes a `MiniSpec.ini` with the defaults and every other option commented out
@@ -466,7 +468,8 @@ example diff in `MIGRATION-2.0.md` (`MIGRATION-2.0.es.md` in Spanish).
 - MiniSpec BDD testing framework
 - Sample projects: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Delphi-DAF/dafce/compare/v1.5.0...v1.6.0
