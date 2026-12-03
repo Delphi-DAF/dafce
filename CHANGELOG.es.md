@@ -29,6 +29,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 - **MiniSpec**: una ejecución filtrada (`-f`) ya no ejecuta los hooks `Before` y `After` de una feature de la que el filtro no deja ningún escenario, ni construye su contexto; pagaba su preparación, y un hook `After` que fallaba ponía la ejecución en rojo
 - **MiniSpec**: un dry-run (`--dry-run`) ya no ejecuta los hooks `Before` y `After`, ni construye los contextos, de la suite y sus features; se ejecutaban aunque no corriera ningún escenario
 - **MiniSpec**: una ejecución ya no escribe `MiniSpec.ini`: la primera lo creaba con su `-f`, `--dry-run`, `--pause` y `-r`, y todas las siguientes los aplicaban sin pedirlos, así que una ejecución sin `-f` podía correr parte de la suite y salir en verde
+- **MiniSpec**: un dry-run (`--dry-run`) lista como saltados los escenarios que ejecutaría la ejecución, y el resumen los cuenta; no listaba ninguno (`Total: 0 Specs in 0 Features`)
 
 ## [2.1.0] - 2026-12-01
 
