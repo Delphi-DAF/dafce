@@ -64,12 +64,21 @@ MyApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 MiniSpec reads `MiniSpec.ini` from the executable directory, if there is one, and never writes it: `--init` writes one with the defaults and every other option commented out.
 
-Command line options **always take priority** over the file. The console report names the filter a run applies (`Filter: @unit`), also when it comes from the file. See [Reporters](reporters.md) for full INI syntax.
+Command line options **always take priority** over the file, except `base-filter`: every run applies it, and `-f` narrows it instead of replacing it. With `base-filter=~@slow`, `-f "@unit"` runs the `@unit` scenarios that are not `@slow`. The console report names the filters a run applies, and which come from the file:
+
+```text
+Filter: @unit
+Base filter: ~@slow (MiniSpec.ini)
+```
+
+`filter` in the file is deprecated: `-f` replaces it, so it stops applying as soon as someone filters. Use `base-filter`.
+
+See [Reporters](reporters.md) for full INI syntax.
 
 ```ini
 [minispec]
 reporters=console,live
-filter=@unit
+base-filter=~@slow
 pause=true
 
 [reporter.live]

@@ -13,10 +13,15 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Added
 
 - **MiniSpec**: `--init` writes a `MiniSpec.ini` with the defaults and every other option commented out
+- **MiniSpec**: `base-filter` in `MiniSpec.ini`: a filter every run applies, which `-f` narrows instead of replacing
 
 ### Changed
 
-- **MiniSpec**: the console report names the filter a run applies (`Filter: @unit`), also when it comes from `MiniSpec.ini`
+- **MiniSpec**: the console report names the filters a run applies, and which come from `MiniSpec.ini` (`Filter: @unit`, `Base filter: ~@slow (MiniSpec.ini)`)
+
+### Deprecated
+
+- **MiniSpec**: `filter` in `MiniSpec.ini`: `-f` replaces it, so it stops applying as soon as someone filters; use `base-filter`
 
 ### Fixed
 

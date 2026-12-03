@@ -65,7 +65,7 @@ MiniSpec lee `MiniSpec.ini` del directorio del ejecutable; `--init` escribe uno.
 ```ini
 [minispec]
 reporters=console,live
-filter=@unit
+base-filter=~@slow
 pause=true
 
 [reporter.live]

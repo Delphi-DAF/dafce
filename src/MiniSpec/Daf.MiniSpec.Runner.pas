@@ -32,6 +32,9 @@ type
     FOptions: TDictionary<string, TValue>;
     FSpecMatcher: TSpecMatcher;
     FFilter: string;
+    FBaseFilter: string;
+    FFilterSource: string;
+    FBaseFilterSource: string;
     FPause: Boolean;
     FDryRun: Boolean;
     FStackTrace: Boolean;
@@ -39,6 +42,8 @@ type
     FAllowUndefined: Boolean;
     FReporterNames: TArray<string>;
     FReporterOptions: TObjectDictionary<string, TRunnerOptions>;
+    procedure SetFilter(const Value: string);
+    procedure SetBaseFilter(const Value: string);
   public
     constructor Create;
     destructor Destroy; override;
@@ -56,7 +61,16 @@ type
     procedure AddReporterName(const Name: string);
     // Properties
     property SpecMatcher: TSpecMatcher read FSpecMatcher write FSpecMatcher;
-    property Filter: string read FFilter write FFilter;
+    /// El filtro de -f, o el filter= del .ini si no hay -f.
+    property Filter: string read FFilter write SetFilter;
+    /// El base-filter del .ini: -f lo estrecha, no lo sustituye.
+    property BaseFilter: string read FBaseFilter write SetBaseFilter;
+    /// El fichero del que salió Filter, o vacío si no salió de ninguno.
+    property FilterSource: string read FFilterSource;
+    /// El fichero del que salió BaseFilter, o vacío si no salió de ninguno.
+    property BaseFilterSource: string read FBaseFilterSource;
+    /// El filtro con el que se eligen los escenarios: BaseFilter y Filter, y nunca @skip.
+    function EffectiveFilter: string;
     property Pause: Boolean read FPause write FPause;
     property IsDryRun: Boolean read FDryRun write FDryRun;
     property StackTrace: Boolean read FStackTrace write FStackTrace;
@@ -522,6 +536,28 @@ begin
     Exit(1);
 end;
 
+procedure TMiniSpecOptions.SetFilter(const Value: string);
+begin
+  // Un filtro que sustituye al del .ini ya no viene de él.
+  FFilter := Value;
+  FFilterSource := '';
+end;
+
+procedure TMiniSpecOptions.SetBaseFilter(const Value: string);
+begin
+  FBaseFilter := Value;
+  FBaseFilterSource := '';
+end;
+
+function TMiniSpecOptions.EffectiveFilter: string;
+begin
+  Result := 'not @' + SKIP_TAG;
+  if not FBaseFilter.IsEmpty then
+    Result := Result + ' and (' + FBaseFilter + ')';
+  if not FFilter.IsEmpty then
+    Result := Result + ' and (' + FFilter + ')';
+end;
+
 function TMiniSpecOptions.GetReporterOptions(const ReporterName: string): TRunnerOptions;
 begin
   if not FReporterOptions.TryGetValue(LowerCase(ReporterName), Result) then
@@ -582,7 +618,15 @@ begin
           Key := Keys[j];
           Value := Ini.ReadString(Section, Key, '');
           if SameText(Key, 'filter') then
-            FFilter := Value
+          begin
+            FFilter := Value;
+            FFilterSource := ExtractFileName(FileName);
+          end
+          else if SameText(Key, 'base-filter') then
+          begin
+            FBaseFilter := Value;
+            FBaseFilterSource := ExtractFileName(FileName);
+          end
           else if SameText(Key, 'pause') then
             FPause := SameText(Value, 'true') or (Value = '1')
           else if SameText(Key, 'dry-run') then
@@ -633,6 +677,8 @@ begin
     // Opciones globales
     if not FFilter.IsEmpty then
       Ini.WriteString(SEC_MINISPEC, 'filter', FFilter);
+    if not FBaseFilter.IsEmpty then
+      Ini.WriteString(SEC_MINISPEC, 'base-filter', FBaseFilter);
     if FPause then
       Ini.WriteString(SEC_MINISPEC, 'pause', 'true');
     if FDryRun then
