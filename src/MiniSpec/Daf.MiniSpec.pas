@@ -56,6 +56,8 @@ type
     procedure ParseArgs(const Args: TArray<string>; const ConfigFile: string); overload;
     /// Escribe en ConfigFile la plantilla del .ini; False, sin tocarlo, si ya existe.
     function InitConfig(const ConfigFile: string): Boolean;
+    /// El filtro con el que Run elige los escenarios.
+    function EffectiveFilter: string;
     procedure ListTags;
     procedure QueryTags;
     procedure ShowBanner;
@@ -438,19 +440,25 @@ begin
 end;
 {$ENDREGION}
 
+function TMiniSpec.EffectiveFilter: string;
+begin
+  Result := FRoot.Options.EffectiveFilter;
+end;
+
 function TMiniSpec.InitConfig(const ConfigFile: string): Boolean;
 const
   Template =
     '; MiniSpec.ini: options for every run of the specs in this folder. MiniSpec reads it and' + sLineBreak +
-    '; never writes it: --init wrote this one. The command line takes priority over it.' + sLineBreak +
+    '; never writes it: --init wrote this one. The command line takes priority over it, except' + sLineBreak +
+    '; over base-filter.' + sLineBreak +
     sLineBreak +
     '[minispec]' + sLineBreak +
     '; Reporters, separated by commas: console, json, junit, gherkin, gherkin-results, live.' + sLineBreak +
     'reporters=console' + sLineBreak +
     sLineBreak +
-    '; The filter of a run with no -f: then the run does not cover the whole suite, and the' + sLineBreak +
-    '; console report says so in its Filter line.' + sLineBreak +
-    ';filter=@unit' + sLineBreak +
+    '; A filter every run applies: -f narrows it, and does not replace it. The console report' + sLineBreak +
+    '; names it in its Base filter line.' + sLineBreak +
+    ';base-filter=~@slow' + sLineBreak +
     sLineBreak +
     '; Wait for a key before closing.' + sLineBreak +
     ';pause=true' + sLineBreak +
@@ -600,12 +608,6 @@ begin
   SpecFilter := Default(TSpecFilter);
   try
     try
-      // Always exclude @skip tag, wrap user filter with "not @skip and (...)"
-      var EffectiveFilter := Tags;
-      if EffectiveFilter.IsEmpty then
-        EffectiveFilter := 'not @' + SKIP_TAG
-      else
-        EffectiveFilter := 'not @' + SKIP_TAG + ' and (' + EffectiveFilter + ')';
       SpecFilter := TSpecFilter.Parse(EffectiveFilter);
     except
       on E: Exception do
@@ -811,12 +813,12 @@ begin
   WriteLn('Configuration file (MiniSpec.ini next to executable):');
   WriteLn('  [minispec]');
   WriteLn('  reporters=console,live     # comma-separated reporter names');
-  WriteLn('  filter=@unit');
+  WriteLn('  base-filter=~@slow         # every run applies it; -f narrows it');
   WriteLn('');
   WriteLn('  [reporter.live]');
   WriteLn('  port=8080');
   WriteLn('');
-  WriteLn('  CLI options override INI settings.');
+  WriteLn('  CLI options override INI settings, except base-filter.');
 end;
 
 initialization

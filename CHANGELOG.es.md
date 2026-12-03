@@ -13,10 +13,15 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Added
 
 - **MiniSpec**: `--init` escribe un `MiniSpec.ini` con los valores por defecto y el resto de opciones comentadas
+- **MiniSpec**: `base-filter` en `MiniSpec.ini`: un filtro que aplican todas las ejecuciones, y que `-f` estrecha en vez de sustituir
 
 ### Changed
 
-- **MiniSpec**: el informe de consola nombra el filtro que aplica una ejecución (`Filter: @unit`), también cuando viene de `MiniSpec.ini`
+- **MiniSpec**: el informe de consola nombra los filtros que aplica una ejecución, y cuáles vienen de `MiniSpec.ini` (`Filter: @unit`, `Base filter: ~@slow (MiniSpec.ini)`)
+
+### Deprecated
+
+- **MiniSpec**: `filter` en `MiniSpec.ini`: `-f` lo sustituye, así que deja de aplicarse en cuanto alguien filtra; usa `base-filter`
 
 ### Fixed
 

@@ -61,6 +61,12 @@ lee `Scen:releases` y aborta en la palabra siguiente con
 `Unexpected token in filter expression: one` — cero specs ejecutados, que en un script se lee
 igual que una suite que pasó. Elige una palabra que la descripción contenga.
 
+## Un filtro para todas las ejecuciones
+
+`base-filter` en `MiniSpec.ini` lo aplican todas las ejecuciones, y `-f` lo estrecha: con
+`base-filter=~@slow`, `-f "@unit"` ejecuta `@unit and ~@slow`, y una ejecución sin `-f` ejecuta todo
+lo que no es `@slow`. `-t` y `-q` no lo aplican. Ver [Línea de comandos](cli.es.md#archivo-de-configuración).
+
 ---
 
 [← Step Bindings](step-bindings.es.md) | [Siguiente: Assertions →](assertions.es.md)

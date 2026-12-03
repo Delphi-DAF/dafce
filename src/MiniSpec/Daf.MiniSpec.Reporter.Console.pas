@@ -18,6 +18,7 @@ type
     FCurrentRule: IRule;
     procedure OutputLn(const Level: Byte; const Text: string); overload;
     procedure Output(const Level: Byte; const Text: string);
+    procedure OutputFilter(const Name, Filter, Source: string);
     procedure OutputDataTable(const Level: Byte; const Table: TDataTableObj);
     function ExtractValue(const Match: TMatch): string;
     function Level2Margin(const Level: Byte): string;
@@ -172,14 +173,24 @@ begin
     OutputDataTable(Level + 1, Step.DataTable);
 end;
 
+procedure TConsoleReporter.OutputFilter(const Name, Filter, Source: string);
+begin
+  if Filter.IsEmpty then
+    Exit;
+  if Source.IsEmpty then
+    OutputLn(0, Name + ': ' + Filter)
+  else
+    OutputLn(0, Name + ': ' + Filter + ' (' + Source + ')');
+end;
+
 procedure TConsoleReporter.OnBeginSuite(const Context: IRunContext; const Suite: ISpecSuite);
 begin
   if not Suite.Title.IsEmpty then
     OutputLn(0, 'Suite: ' + Suite.Title);
-  // El filtro puede venir de MiniSpec.ini y no de -f: sin esta línea, una ejecución parcial se lee
-  // igual que una completa.
-  if not Context.Options.Filter.IsEmpty then
-    OutputLn(0, 'Filter: ' + Context.Options.Filter);
+  // Un filtro puede venir de MiniSpec.ini y no de -f: sin estas líneas, una ejecución parcial se lee
+  // igual que una completa, y quien no escribió el .ini no sabe dónde mirar.
+  OutputFilter('Filter', Context.Options.Filter, Context.Options.FilterSource);
+  OutputFilter('Base filter', Context.Options.BaseFilter, Context.Options.BaseFilterSource);
   // Un hook de la suite que lanza no tiene otro sitio donde salir, como el de una feature.
   var ErrMsg := Context.GetErrorDetail(Suite.RunInfo);
   if not ErrMsg.IsEmpty then

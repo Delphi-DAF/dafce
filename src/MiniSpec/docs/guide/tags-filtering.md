@@ -61,6 +61,12 @@ quoting.** The expression is split on spaces, so `-f "Scen:releases one referenc
 `Unexpected token in filter expression: one` — zero specs run, which in a script reads exactly
 like a suite that passed. Pick one word the description contains.
 
+## A Filter for Every Run
+
+`base-filter` in `MiniSpec.ini` applies to every run, and `-f` narrows it: with `base-filter=~@slow`,
+`-f "@unit"` runs `@unit and ~@slow`, and a run without `-f` runs everything that is not `@slow`.
+`-t` and `-q` ignore it. See [Command Line](cli.md#configuration-file).
+
 ---
 
 [← Step Bindings](step-bindings.md) | [Next: Assertions →](assertions.md)
