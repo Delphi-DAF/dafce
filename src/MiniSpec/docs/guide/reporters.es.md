@@ -60,7 +60,7 @@ Por defecto espera 3 segundos para conexión del navegador. Usa `wait=0` para de
 
 ## Archivo de Configuración
 
-MiniSpec crea `MiniSpec.ini` en el directorio del ejecutable si no existe:
+MiniSpec lee `MiniSpec.ini` del directorio del ejecutable; `--init` escribe uno. Un archivo que usa todas las secciones es así:
 
 ```ini
 [minispec]

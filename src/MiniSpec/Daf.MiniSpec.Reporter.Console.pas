@@ -176,6 +176,10 @@ procedure TConsoleReporter.OnBeginSuite(const Context: IRunContext; const Suite:
 begin
   if not Suite.Title.IsEmpty then
     OutputLn(0, 'Suite: ' + Suite.Title);
+  // El filtro puede venir de MiniSpec.ini y no de -f: sin esta línea, una ejecución parcial se lee
+  // igual que una completa.
+  if not Context.Options.Filter.IsEmpty then
+    OutputLn(0, 'Filter: ' + Context.Options.Filter);
   // Un hook de la suite que lanza no tiene otro sitio donde salir, como el de una feature.
   var ErrMsg := Context.GetErrorDetail(Suite.RunInfo);
   if not ErrMsg.IsEmpty then

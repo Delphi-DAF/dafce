@@ -148,7 +148,7 @@ Compatible with GitHub Actions, GitLab CI, Jenkins, Azure DevOps.
 MySpecs.exe -r console -r junit:output=results.xml -r json:output=report.json
 ```
 
-Or configure via `MiniSpec.ini` (created automatically on first run):
+Or configure via `MiniSpec.ini` (`--init` writes one):
 
 ```ini
 [minispec]

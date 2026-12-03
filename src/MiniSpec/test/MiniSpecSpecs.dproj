@@ -124,6 +124,7 @@
         <DCCReference Include="JsonReport.Feat.pas"/>
         <DCCReference Include="GivenState.Feat.pas"/>
         <DCCReference Include="GherkinComments.Feat.pas"/>
+        <DCCReference Include="RunOptions.Feat.pas"/>
         <DCCReference Include="BackgroundReport.Feat.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

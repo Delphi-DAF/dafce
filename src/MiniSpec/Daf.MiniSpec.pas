@@ -23,7 +23,7 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TRunMode = (rmRun, rmListTags, rmQuery, rmHelp, rmReporterHelp);
+  TRunMode = (rmRun, rmListTags, rmQuery, rmHelp, rmReporterHelp, rmInit);
 {$SCOPEDENUMS Off}
 
   /// <summary>
@@ -45,15 +45,17 @@ type
     FRunMode: TRunMode;
     FQueryExpr: string;
     FConfigFile: string;
-    FConfigExisted: Boolean;
     class var FInstance: TMiniSpec;
   protected
     class function CreateSingleton: TMiniSpec;
     class function Instance: TMiniSpec; static;
     class procedure ParseReporterSpec(const Spec: string; out Name: string; out Options: TRunnerOptions);
     function CreateListener(const Name: string; const Options: TRunnerOptions): ISpecListener;
-    procedure LoadConfig;
-    procedure ParseArgs;
+    procedure ParseArgs; overload;
+    /// Lee ConfigFile si existe, sin escribirlo nunca, y aplica Args, que mandan sobre el .ini.
+    procedure ParseArgs(const Args: TArray<string>; const ConfigFile: string); overload;
+    /// Escribe en ConfigFile la plantilla del .ini; False, sin tocarlo, si ya existe.
+    function InitConfig(const ConfigFile: string): Boolean;
     procedure ListTags;
     procedure QueryTags;
     procedure ShowBanner;
@@ -255,7 +257,6 @@ begin
   inherited;
   FRoot := TSpecRun.Create;
   FConfigFile := ExtractFilePath(ParamStr(0)) + 'MiniSpec.ini';
-  FConfigExisted := FileExists(FConfigFile);
 end;
 
 destructor TMiniSpec.Destroy;
@@ -437,32 +438,68 @@ begin
 end;
 {$ENDREGION}
 
-procedure TMiniSpec.LoadConfig;
+function TMiniSpec.InitConfig(const ConfigFile: string): Boolean;
+const
+  Template =
+    '; MiniSpec.ini: options for every run of the specs in this folder. MiniSpec reads it and' + sLineBreak +
+    '; never writes it: --init wrote this one. The command line takes priority over it.' + sLineBreak +
+    sLineBreak +
+    '[minispec]' + sLineBreak +
+    '; Reporters, separated by commas: console, json, junit, gherkin, gherkin-results, live.' + sLineBreak +
+    'reporters=console' + sLineBreak +
+    sLineBreak +
+    '; The filter of a run with no -f: then the run does not cover the whole suite, and the' + sLineBreak +
+    '; console report says so in its Filter line.' + sLineBreak +
+    ';filter=@unit' + sLineBreak +
+    sLineBreak +
+    '; Wait for a key before closing.' + sLineBreak +
+    ';pause=true' + sLineBreak +
+    sLineBreak +
+    '; Execute no step and no hook.' + sLineBreak +
+    ';dry-run=true' + sLineBreak +
+    sLineBreak +
+    '; The options of a reporter go in its own section, which also turns it on.' + sLineBreak +
+    ';[reporter.junit]' + sLineBreak +
+    ';output=results.xml' + sLineBreak;
 begin
-  // Solo cargar opciones desde archivo .ini si existe
-  // No crear listeners aquí - se hace en Run() basándose en la config final
-  FRoot.Options.LoadFromFile(FConfigFile);
+  // Una plantilla que pisara un .ini existente se llevaría lo que alguien decidió escribir en él.
+  if FileExists(ConfigFile) then
+    Exit(False);
+  TFile.WriteAllText(ConfigFile, Template, TEncoding.UTF8);
+  Result := True;
 end;
 
 procedure TMiniSpec.ParseArgs;
+begin
+  var Args: TArray<string>;
+  SetLength(Args, ParamCount);
+  for var i := 1 to ParamCount do
+    Args[i - 1] := ParamStr(i);
+  ParseArgs(Args, FConfigFile);
+end;
+
+procedure TMiniSpec.ParseArgs(const Args: TArray<string>; const ConfigFile: string);
 var
   idxParam: Integer;
   function NextArg: string;
   begin
-    Inc(idxParam);
-    if idxParam <= ParamCount then
-      Result := ParamStr(idxParam)
+    if idxParam < Length(Args) then
+      Result := Args[idxParam]
     else
       Result := '';
+    Inc(idxParam);
   end;
 begin
-  // Primero cargar config desde archivo
-  LoadConfig;
+  // El .ini se lee si existe, y una ejecución no lo escribe nunca: si lo hiciera, su -f, su --dry-run
+  // o su --pause se seguirían aplicando en las siguientes sin que nadie los pidiera. Lo escribe
+  // --init, que se pide. Los listeners no se crean aquí, sino en Run(), con la configuración final.
+  if FileExists(ConfigFile) then
+    FRoot.Options.LoadFromFile(ConfigFile);
 
-  // Luego procesar argumentos CLI (sobrescriben config)
+  // Luego los argumentos, que mandan sobre el .ini
   idxParam := 0;
   FRunMode := TRunMode.rmRun;
-  while idxParam <= ParamCount do
+  while idxParam < Length(Args) do
   begin
     var Param := NextArg;
     if (Param = '--filter') or (Param = '-f') then
@@ -478,6 +515,8 @@ begin
     end
     else if (Param = '--help') or (Param = '-h') then
       FRunMode := TRunMode.rmHelp
+    else if Param = '--init' then
+      FRunMode := TRunMode.rmInit
     else if Param = '--dry-run' then
       FRoot.Options.IsDryRun := True
     else if Param = '--pause' then
@@ -489,10 +528,6 @@ begin
     else if Param = '--allow-undefined' then
       FRoot.Options.AllowUndefined := True;
   end;
-
-  // Guardar config si el archivo no existía
-  if not FConfigExisted then
-    FRoot.Options.SaveToFile(FConfigFile);
 end;
 
 procedure TMiniSpec.Run;
@@ -529,6 +564,17 @@ begin
     TRunMode.rmQuery:
     begin
       QueryTags;
+      Exit;
+    end;
+    TRunMode.rmInit:
+    begin
+      if InitConfig(FConfigFile) then
+        WriteLn('Wrote ' + FConfigFile)
+      else
+      begin
+        WriteLn(FConfigFile + ' already exists: it was left as it was.');
+        ExitCode := 1;
+      end;
       Exit;
     end;
   end;
@@ -724,6 +770,7 @@ begin
   WriteLn('  -t, --tags              List all tags with scenario counts (no tests run)');
   WriteLn('  -q, --query <expr>      Show scenarios matching expression (no tests run)');
   WriteLn('  --dry-run               Show what would run without executing tests');
+  WriteLn('  --init                  Write a MiniSpec.ini with every option, and exit');
   WriteLn('  --pause                 Wait for keypress before closing console');
   WriteLn('  --stacktrace            Show full stack trace on errors');
   WriteLn('  --strict-pending        Treat pending specs as failures (exit code 1)');

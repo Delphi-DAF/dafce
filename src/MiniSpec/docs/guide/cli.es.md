@@ -15,6 +15,7 @@
 | `-r, --reporter <spec>` | Reporter con opciones (ver [Reporters](reporters.es.md)) |
 | `--pause` | Espera tecla al finalizar |
 | `--dry-run` | Lista escenarios sin ejecutarlos |
+| `--init` | Escribe un `MiniSpec.ini` con todas las opciones, y termina |
 | `--stacktrace` | Muestra stack trace completo en errores |
 | `--strict-pending` | Trata specs pendientes como fallos (exit code 1) |
 | `--allow-undefined` | Los steps undefined no fijan el exit code (se siguen contando e informando) |
@@ -61,9 +62,9 @@ MiApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 ## Archivo de Configuración
 
-Si no existe un archivo `MiniSpec.ini` en el directorio del ejecutable, MiniSpec crea uno con opciones por defecto en la primera ejecución. En ejecuciones posteriores, las opciones se cargan de este archivo.
+MiniSpec lee `MiniSpec.ini` del directorio del ejecutable, si lo hay, y no lo escribe nunca: `--init` escribe uno con los valores por defecto y el resto de opciones comentadas.
 
-Las opciones de línea de comandos **siempre tienen prioridad** sobre el archivo. Ver [Reporters](reporters.es.md) para la sintaxis completa del INI.
+Las opciones de línea de comandos **siempre tienen prioridad** sobre el archivo. El informe de consola nombra el filtro que aplica una ejecución (`Filter: @unit`), también cuando viene del archivo. Ver [Reporters](reporters.es.md) para la sintaxis completa del INI.
 
 ```ini
 [minispec]
