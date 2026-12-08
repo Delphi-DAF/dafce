@@ -16,6 +16,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 - **MiniSpec**: `--query` rechaza lo que sobra tras una expresión completa; lo ignoraba, y `--query "@a @b"` listaba solo los escenarios de `@a`
 - **MiniSpec**: el error de una expresión de filtro rota nombra lo que encontró donde se rompe; decía `Unexpected token in filter expression: 10`
 - **MiniSpec**: `-t` cuenta los escenarios de dentro de un Rule y los tags del Rule y de sus escenarios, y lista los tags por orden alfabético; decía `Scenarios: 0` de una feature con todos sus escenarios en reglas
+- **MiniSpec**: el resumen y el informe JUnit dan lo que tardó la ejecución; decían `0 ms` y `<testsuites ... time="0.000">`
 
 ## [2.2.0] - 2026-12-03
 

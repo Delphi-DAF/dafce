@@ -859,6 +859,9 @@ type
     procedure SetUpSuiteContext;
     /// Lo retira de SpecContext y lo destruye. Va en un finally: es lo unico que lo libera.
     procedure TearDownSuiteContext;
+    /// Lo que tardó la suite entera. Lo apunta quien la ejecuta, que es quien sabe dónde empieza y
+    /// acaba: su contexto, sus hooks y sus features.
+    procedure NoteExecTime(const Ms: Int64);
     property Title: string read GetTitle write SetTitle;
     property Features: TList<IFeature> read GetFeatures;
     property BeforeHooks: TList<IHook> read GetBeforeHooks;
@@ -2230,6 +2233,11 @@ begin
   SpecContext.Injector.Unregister(csSuite);
   SpecContext.SetSuiteContext(nil);
   FreeAndNil(FSuiteContext);
+end;
+
+procedure TSpecSuite.NoteExecTime(const Ms: Int64);
+begin
+  FRunInfo.ExecTimeMs := Ms;
 end;
 
 { TRule<T> }

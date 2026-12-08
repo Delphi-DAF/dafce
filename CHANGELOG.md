@@ -16,6 +16,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - **MiniSpec**: `--query` rejects text left over after a complete expression; it ignored it, so `--query "@a @b"` listed the scenarios of `@a` alone
 - **MiniSpec**: a broken filter expression names what it found where it broke; it said `Unexpected token in filter expression: 10`
 - **MiniSpec**: `-t` counts the scenarios inside a rule and the tags of the rule and its scenarios, and lists the tags in alphabetical order; it said `Scenarios: 0` for a feature whose scenarios are all in rules
+- **MiniSpec**: the summary and the JUnit report give how long the run took; they said `0 ms` and `<testsuites ... time="0.000">`
 
 ## [2.2.0] - 2026-12-03
 
