@@ -129,6 +129,7 @@
         <DCCReference Include="FilterExpression.Feat.pas"/>
         <DCCReference Include="TagList.Feat.pas"/>
         <DCCReference Include="RunTime.Feat.pas"/>
+        <DCCReference Include="ReportOutput.Feat.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
             <DependentOn>..\..\test.optset</DependentOn>

@@ -17,6 +17,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - **MiniSpec**: a broken filter expression names what it found where it broke; it said `Unexpected token in filter expression: 10`
 - **MiniSpec**: `-t` counts the scenarios inside a rule and the tags of the rule and its scenarios, and lists the tags in alphabetical order; it said `Scenarios: 0` for a feature whose scenarios are all in rules
 - **MiniSpec**: the summary and the JUnit report give how long the run took; they said `0 ms` and `<testsuites ... time="0.000">`
+- **MiniSpec**: the `json` and `junit` reports create the folder of their `output` file, as `gherkin` already did; they stopped the run with `The specified path was not found`
 
 ## [2.2.0] - 2026-12-03
 

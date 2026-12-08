@@ -38,7 +38,8 @@ uses
   BackgroundReport.Feat in 'BackgroundReport.Feat.pas',
   FilterExpression.Feat in 'FilterExpression.Feat.pas',
   TagList.Feat in 'TagList.Feat.pas',
-  RunTime.Feat in 'RunTime.Feat.pas';
+  RunTime.Feat in 'RunTime.Feat.pas',
+  ReportOutput.Feat in 'ReportOutput.Feat.pas';
 
 begin
   ReportMemoryLeaksOnShutdown := True;
