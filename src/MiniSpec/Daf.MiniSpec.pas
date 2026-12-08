@@ -66,6 +66,8 @@ type
     procedure QueryTags;
     procedure ShowBanner;
     procedure ShowHelp;
+    /// Lo que hace Run, sin la red que convierte en un mensaje lo que se le escapa.
+    procedure DoRun;
   public
     constructor Create;
     destructor Destroy; override;
@@ -366,7 +368,7 @@ begin
     Result := TLiveReporter.Create(Port);
   end
   else
-    raise Exception.CreateFmt('Unknown reporter name: %s', [Name]);
+    raise Exception.CreateFmt('Unknown reporter name: %s. Use --help to see the reporters.', [Name]);
 
   Result.Configure(Options);
 end;
@@ -544,6 +546,22 @@ begin
 end;
 
 procedure TMiniSpec.Run;
+begin
+  // Lo que se escapa de DoRun no es un escenario que falla, que eso lo recoge la ejecucion: es la
+  // configuracion o el entorno --un reporter que no existe, un informe que no se puede escribir--.
+  // Sin tratar, el proceso acaba con un volcado de la RTL y la excepcion sin liberar.
+  try
+    DoRun;
+  except
+    on E: Exception do
+    begin
+      WriteLn('Error: ' + E.Message);
+      ExitCode := 1;
+    end;
+  end;
+end;
+
+procedure TMiniSpec.DoRun;
 var
   SpecFilter: TSpecFilter;
   Matcher: TSpecMatcher;

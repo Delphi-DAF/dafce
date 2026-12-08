@@ -18,6 +18,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - **MiniSpec**: `-t` counts the scenarios inside a rule and the tags of the rule and its scenarios, and lists the tags in alphabetical order; it said `Scenarios: 0` for a feature whose scenarios are all in rules
 - **MiniSpec**: the summary and the JUnit report give how long the run took; they said `0 ms` and `<testsuites ... time="0.000">`
 - **MiniSpec**: the `json` and `junit` reports create the folder of their `output` file, as `gherkin` already did; they stopped the run with `The specified path was not found`
+- **MiniSpec**: an unknown reporter name, or a report that cannot be written, ends the run with `Error:` and its reason, and exit code 1; the process died with an unhandled exception and leaked memory
 
 ## [2.2.0] - 2026-12-03
 

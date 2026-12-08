@@ -18,6 +18,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 - **MiniSpec**: `-t` cuenta los escenarios de dentro de un Rule y los tags del Rule y de sus escenarios, y lista los tags por orden alfabético; decía `Scenarios: 0` de una feature con todos sus escenarios en reglas
 - **MiniSpec**: el resumen y el informe JUnit dan lo que tardó la ejecución; decían `0 ms` y `<testsuites ... time="0.000">`
 - **MiniSpec**: los informes `json` y `junit` crean la carpeta de su fichero `output`, como ya hacía `gherkin`; paraban la ejecución con `The specified path was not found`
+- **MiniSpec**: un reporter desconocido, o un informe que no se puede escribir, acaba la ejecución con `Error:` y su motivo, y código de salida 1; el proceso moría con una excepción sin tratar y dejaba memoria sin liberar
 
 ## [2.2.0] - 2026-12-03
 
