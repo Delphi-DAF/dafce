@@ -366,6 +366,7 @@ implementation
 uses
 
   System.IOUtils,
+  System.Diagnostics,
   IdGlobal,
   Daf.MiniSpec.Utils,
   Daf.MiniSpec,
@@ -1206,6 +1207,7 @@ procedure TSpecRun.Execute;
 begin
   PushSpecContext(FContext);
   try
+    var Clock := TStopwatch.StartNew;
     // El contexto de suite envuelve a los hooks: se crea antes del primero y se destruye
     // despues del ultimo, que es lo que significa «compartido por toda la suite». Un dry-run no
     // ejecuta ninguno de los dos: solo preparan y recogen lo que se ejecuta.
@@ -1231,6 +1233,8 @@ begin
       if Executes then
         SuiteImpl.TearDownSuiteContext;
     end;
+    // Antes de informar, que es cuando los reporters la leen.
+    SuiteImpl.NoteExecTime(Clock.ElapsedMilliseconds);
     // Se informa siempre, aunque no haya listeners: es lo que fija la suite en el runner, de donde
     // sale FeatureCount. Sin destinos declarados no imprime nada.
     FRunner.Report(FSuite, FOptions);

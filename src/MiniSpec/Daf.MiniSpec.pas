@@ -37,7 +37,7 @@ type
 
   TMiniSpec = class
   public
-    const Version = '1.3.0';
+    const Version = '2.2.0';
   strict private
     /// El entorno de ejecucion raiz. TMiniSpec no ejecuta: le anade lo que solo tiene sentido una
     /// vez por proceso --los argumentos, el .ini, el banner-- y es la unica que fija el ExitCode.
@@ -58,10 +58,16 @@ type
     function InitConfig(const ConfigFile: string): Boolean;
     /// El filtro con el que Run elige los escenarios.
     function EffectiveFilter: string;
+    /// Lo que lista --tags de Suite: cuántas features y escenarios tiene, y en cuántos de sus
+    /// elementos sale cada tag, por orden de tag.
+    class function CountTags(const Suite: ISpecSuite; out FeatureCount, ScenarioCount: Integer):
+      TArray<TPair<string, Integer>>;
     procedure ListTags;
     procedure QueryTags;
     procedure ShowBanner;
     procedure ShowHelp;
+    /// Lo que hace Run, sin la red que convierte en un mensaje lo que se le escapa.
+    procedure DoRun;
   public
     constructor Create;
     destructor Destroy; override;
@@ -139,6 +145,7 @@ implementation
 uses
   System.IOUtils,
   System.TypInfo,
+  System.Generics.Defaults,
   Daf.MiniSpec.Utils,
   Daf.MiniSpec.Filter;
 
@@ -361,7 +368,7 @@ begin
     Result := TLiveReporter.Create(Port);
   end
   else
-    raise Exception.CreateFmt('Unknown reporter name: %s', [Name]);
+    raise Exception.CreateFmt('Unknown reporter name: %s. Use --help to see the reporters.', [Name]);
 
   Result.Configure(Options);
 end;
@@ -539,6 +546,22 @@ begin
 end;
 
 procedure TMiniSpec.Run;
+begin
+  // Lo que se escapa de DoRun no es un escenario que falla, que eso lo recoge la ejecucion: es la
+  // configuracion o el entorno --un reporter que no existe, un informe que no se puede escribir--.
+  // Sin tratar, el proceso acaba con un volcado de la RTL y la excepcion sin liberar.
+  try
+    DoRun;
+  except
+    on E: Exception do
+    begin
+      WriteLn('Error: ' + E.Message);
+      ExitCode := 1;
+    end;
+  end;
+end;
+
+procedure TMiniSpec.DoRun;
 var
   SpecFilter: TSpecFilter;
   Matcher: TSpecMatcher;
@@ -653,11 +676,10 @@ begin
   end;
 end;
 
-procedure TMiniSpec.ListTags;
+class function TMiniSpec.CountTags(const Suite: ISpecSuite; out FeatureCount, ScenarioCount: Integer):
+  TArray<TPair<string, Integer>>;
 var
   TagCounts: TDictionary<string, Integer>;
-  ScenarioCount: Integer;
-  FeatureCount: Integer;
 
   procedure CollectTags(const Tags: TSpecTags);
   var
@@ -678,25 +700,46 @@ begin
     FeatureCount := 0;
     ScenarioCount := 0;
 
-    for var F in FRoot.Suite.Features do
+    // Los escenarios de una feature están en sus Rules: los de fuera de todo Rule, en el implícito,
+    // que no tiene descripción ni tags propios. F.Scenarios es solo ese.
+    for var F in Suite.Features do
     begin
       Inc(FeatureCount);
       CollectTags(F.Tags);
-      for var S in F.Scenarios do
+      for var R in F.Rules do
       begin
-        Inc(ScenarioCount);
-        CollectTags(S.Tags);
+        if R.Kind = sikRule then
+          CollectTags(R.Tags);
+        for var S in R.Scenarios do
+        begin
+          Inc(ScenarioCount);
+          CollectTags(S.Tags);
+        end;
       end;
     end;
 
-    WriteLn(Format('Features: %d | Scenarios: %d', [FeatureCount, ScenarioCount]));
-    WriteLn('');
-    WriteLn('Tags:');
-    for var Pair in TagCounts do
-      WriteLn(Format('  @%-20s %d', [Pair.Key, Pair.Value]));
+    Result := TagCounts.ToArray;
+    TArray.Sort<TPair<string, Integer>>(Result, TComparer<TPair<string, Integer>>.Construct(
+      function(const L, R: TPair<string, Integer>): Integer
+      begin
+        Result := CompareText(L.Key, R.Key);
+      end));
   finally
     TagCounts.Free;
   end;
+end;
+
+procedure TMiniSpec.ListTags;
+var
+  ScenarioCount: Integer;
+  FeatureCount: Integer;
+begin
+  var TagCounts := CountTags(FRoot.Suite, FeatureCount, ScenarioCount);
+  WriteLn(Format('Features: %d | Scenarios: %d', [FeatureCount, ScenarioCount]));
+  WriteLn('');
+  WriteLn('Tags:');
+  for var Pair in TagCounts do
+    WriteLn(Format('  @%-20s %d', [Pair.Key, Pair.Value]));
 end;
 
 procedure TMiniSpec.QueryTags;

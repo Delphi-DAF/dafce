@@ -266,6 +266,7 @@ begin
   if TPath.IsRelativePath(OutputFile) then
     OutputFile := ExpandFileName(TPath.Combine(ExtractFilePath(ParamStr(0)), OutputFile));
 
+  ForceDirectories(ExtractFilePath(OutputFile));
   TFile.WriteAllText(OutputFile, FOutput, TEncoding.UTF8);
   WriteLn('JUnit XML report: file:///' + StringReplace(OutputFile, '\', '/', [rfReplaceAll]));
 end;
