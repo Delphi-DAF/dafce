@@ -37,7 +37,7 @@ type
 
   TMiniSpec = class
   public
-    const Version = '1.3.0';
+    const Version = '2.2.0';
   strict private
     /// El entorno de ejecucion raiz. TMiniSpec no ejecuta: le anade lo que solo tiene sentido una
     /// vez por proceso --los argumentos, el .ini, el banner-- y es la unica que fija el ExitCode.

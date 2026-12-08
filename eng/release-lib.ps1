@@ -78,9 +78,30 @@ function Get-CurrentVersion {
     return $version
 }
 
+# Lo que dice el banner de MiniSpec. Es una constante del fuente porque un ejecutable de specs no
+# lleva VERSION.txt consigo, así que la escribe quien escribe VERSION.txt.
+function Get-MiniSpecVersionFile {
+    return Join-Path $RepoRoot 'src/MiniSpec/Daf.MiniSpec.pas'
+}
+
+# Lo que Set-Version escribe, y por tanto lo que entra en el commit de release.
+function Get-VersionFiles {
+    return @((Get-VersionFile), (Get-MiniSpecVersionFile))
+}
+
 function Set-Version {
     param([string]$Version)
+    # La constante se busca antes de escribir nada: una sustitución que no la encuentra dejaría el
+    # banner en la versión anterior sin avisar, y con VERSION.txt ya cambiado.
+    $file = Get-MiniSpecVersionFile
+    $text = [IO.File]::ReadAllText($file)
+    $pattern = "(const Version = ')\d+\.\d+\.\d+(';)"
+    if (-not [regex]::IsMatch($text, $pattern)) {
+        throw "No se encontró const Version = 'X.Y.Z' en ${file}: el banner de MiniSpec no tendría la versión."
+    }
     $Version | Set-Content (Get-VersionFile) -NoNewline
+    $text = [regex]::Replace($text, $pattern, "`${1}$Version`${2}")
+    [IO.File]::WriteAllText($file, $text, [Text.UTF8Encoding]::new($true))
 }
 
 function Step-Version {
