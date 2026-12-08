@@ -58,6 +58,10 @@ type
     function InitConfig(const ConfigFile: string): Boolean;
     /// El filtro con el que Run elige los escenarios.
     function EffectiveFilter: string;
+    /// Lo que lista --tags de Suite: cuántas features y escenarios tiene, y en cuántos de sus
+    /// elementos sale cada tag, por orden de tag.
+    class function CountTags(const Suite: ISpecSuite; out FeatureCount, ScenarioCount: Integer):
+      TArray<TPair<string, Integer>>;
     procedure ListTags;
     procedure QueryTags;
     procedure ShowBanner;
@@ -139,6 +143,7 @@ implementation
 uses
   System.IOUtils,
   System.TypInfo,
+  System.Generics.Defaults,
   Daf.MiniSpec.Utils,
   Daf.MiniSpec.Filter;
 
@@ -653,11 +658,10 @@ begin
   end;
 end;
 
-procedure TMiniSpec.ListTags;
+class function TMiniSpec.CountTags(const Suite: ISpecSuite; out FeatureCount, ScenarioCount: Integer):
+  TArray<TPair<string, Integer>>;
 var
   TagCounts: TDictionary<string, Integer>;
-  ScenarioCount: Integer;
-  FeatureCount: Integer;
 
   procedure CollectTags(const Tags: TSpecTags);
   var
@@ -678,25 +682,46 @@ begin
     FeatureCount := 0;
     ScenarioCount := 0;
 
-    for var F in FRoot.Suite.Features do
+    // Los escenarios de una feature están en sus Rules: los de fuera de todo Rule, en el implícito,
+    // que no tiene descripción ni tags propios. F.Scenarios es solo ese.
+    for var F in Suite.Features do
     begin
       Inc(FeatureCount);
       CollectTags(F.Tags);
-      for var S in F.Scenarios do
+      for var R in F.Rules do
       begin
-        Inc(ScenarioCount);
-        CollectTags(S.Tags);
+        if R.Kind = sikRule then
+          CollectTags(R.Tags);
+        for var S in R.Scenarios do
+        begin
+          Inc(ScenarioCount);
+          CollectTags(S.Tags);
+        end;
       end;
     end;
 
-    WriteLn(Format('Features: %d | Scenarios: %d', [FeatureCount, ScenarioCount]));
-    WriteLn('');
-    WriteLn('Tags:');
-    for var Pair in TagCounts do
-      WriteLn(Format('  @%-20s %d', [Pair.Key, Pair.Value]));
+    Result := TagCounts.ToArray;
+    TArray.Sort<TPair<string, Integer>>(Result, TComparer<TPair<string, Integer>>.Construct(
+      function(const L, R: TPair<string, Integer>): Integer
+      begin
+        Result := CompareText(L.Key, R.Key);
+      end));
   finally
     TagCounts.Free;
   end;
+end;
+
+procedure TMiniSpec.ListTags;
+var
+  ScenarioCount: Integer;
+  FeatureCount: Integer;
+begin
+  var TagCounts := CountTags(FRoot.Suite, FeatureCount, ScenarioCount);
+  WriteLn(Format('Features: %d | Scenarios: %d', [FeatureCount, ScenarioCount]));
+  WriteLn('');
+  WriteLn('Tags:');
+  for var Pair in TagCounts do
+    WriteLn(Format('  @%-20s %d', [Pair.Key, Pair.Value]));
 end;
 
 procedure TMiniSpec.QueryTags;

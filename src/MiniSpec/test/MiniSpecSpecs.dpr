@@ -36,7 +36,8 @@ uses
   GherkinComments.Feat in 'GherkinComments.Feat.pas',
   RunOptions.Feat in 'RunOptions.Feat.pas',
   BackgroundReport.Feat in 'BackgroundReport.Feat.pas',
-  FilterExpression.Feat in 'FilterExpression.Feat.pas';
+  FilterExpression.Feat in 'FilterExpression.Feat.pas',
+  TagList.Feat in 'TagList.Feat.pas';
 
 begin
   ReportMemoryLeaksOnShutdown := True;
