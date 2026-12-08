@@ -10,6 +10,12 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+### Fixed
+
+- **MiniSpec**: una expresión de filtro que no se puede parsear ya no deja memoria reservada; `-f "Scen:("` dejaba cuatro bloques
+- **MiniSpec**: `--query` rechaza lo que sobra tras una expresión completa; lo ignoraba, y `--query "@a @b"` listaba solo los escenarios de `@a`
+- **MiniSpec**: el error de una expresión de filtro rota nombra lo que encontró donde se rompe; decía `Unexpected token in filter expression: 10`
+
 ## [2.2.0] - 2026-12-03
 
 ### Added

@@ -126,6 +126,7 @@
         <DCCReference Include="GherkinComments.Feat.pas"/>
         <DCCReference Include="RunOptions.Feat.pas"/>
         <DCCReference Include="BackgroundReport.Feat.pas"/>
+        <DCCReference Include="FilterExpression.Feat.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
             <DependentOn>..\..\test.optset</DependentOn>

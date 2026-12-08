@@ -10,6 +10,12 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **MiniSpec**: a filter expression that fails to parse no longer leaves memory allocated; `-f "Scen:("` left four blocks behind
+- **MiniSpec**: `--query` rejects text left over after a complete expression; it ignored it, so `--query "@a @b"` listed the scenarios of `@a` alone
+- **MiniSpec**: a broken filter expression names what it found where it broke; it said `Unexpected token in filter expression: 10`
+
 ## [2.2.0] - 2026-12-03
 
 ### Added
