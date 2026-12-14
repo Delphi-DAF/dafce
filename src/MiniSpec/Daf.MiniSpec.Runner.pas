@@ -33,7 +33,6 @@ type
     FSpecMatcher: TSpecMatcher;
     FFilter: string;
     FBaseFilter: string;
-    FFilterSource: string;
     FBaseFilterSource: string;
     FPause: Boolean;
     FDryRun: Boolean;
@@ -42,7 +41,6 @@ type
     FAllowUndefined: Boolean;
     FReporterNames: TArray<string>;
     FReporterOptions: TObjectDictionary<string, TRunnerOptions>;
-    procedure SetFilter(const Value: string);
     procedure SetBaseFilter(const Value: string);
   public
     constructor Create;
@@ -61,12 +59,12 @@ type
     procedure AddReporterName(const Name: string);
     // Properties
     property SpecMatcher: TSpecMatcher read FSpecMatcher write FSpecMatcher;
-    /// El filtro de -f, o el filter= del .ini si no hay -f.
-    property Filter: string read FFilter write SetFilter;
+    /// El filtro de -f, o el que ponga el código. El .ini no lo da: un filter en él es un error.
+    property Filter: string read FFilter write FFilter;
     /// El base-filter del .ini: -f lo estrecha, no lo sustituye.
     property BaseFilter: string read FBaseFilter write SetBaseFilter;
-    /// El fichero del que salió Filter, o vacío si no salió de ninguno.
-    property FilterSource: string read FFilterSource;
+    /// Vacío siempre: el filtro ya no sale de ningún fichero.
+    function FilterSource: string; deprecated 'The filter only comes from -f or the code';
     /// El fichero del que salió BaseFilter, o vacío si no salió de ninguno.
     property BaseFilterSource: string read FBaseFilterSource;
     /// El filtro con el que se eligen los escenarios: BaseFilter y Filter, y nunca @skip.
@@ -537,11 +535,9 @@ begin
     Exit(1);
 end;
 
-procedure TMiniSpecOptions.SetFilter(const Value: string);
+function TMiniSpecOptions.FilterSource: string;
 begin
-  // Un filtro que sustituye al del .ini ya no viene de él.
-  FFilter := Value;
-  FFilterSource := '';
+  Result := '';
 end;
 
 procedure TMiniSpecOptions.SetBaseFilter(const Value: string);
@@ -618,11 +614,12 @@ begin
         begin
           Key := Keys[j];
           Value := Ini.ReadString(Section, Key, '');
+          // Antes de la 2.2.0 la primera ejecución guardaba aquí su -f, que seguía aplicándose a las
+          // ejecuciones sin -f sin que nadie lo pidiera. Ignorarlo ensancharía la ejecución sin decirlo.
           if SameText(Key, 'filter') then
-          begin
-            FFilter := Value;
-            FFilterSource := ExtractFileName(FileName);
-          end
+            raise Exception.CreateFmt('filter in %s is no longer read: the filter of a run is its -f. ' +
+              'Delete it, or write it as base-filter, which every run applies and -f narrows.',
+              [ExtractFileName(FileName)])
           else if SameText(Key, 'base-filter') then
           begin
             FBaseFilter := Value;
@@ -675,9 +672,7 @@ begin
     else
       Ini.WriteString(SEC_MINISPEC, 'reporters', 'console');
 
-    // Opciones globales
-    if not FFilter.IsEmpty then
-      Ini.WriteString(SEC_MINISPEC, 'filter', FFilter);
+    // Opciones globales. El filtro no: es de cada ejecución, y el .ini que lo llevara sería un error.
     if not FBaseFilter.IsEmpty then
       Ini.WriteString(SEC_MINISPEC, 'base-filter', FBaseFilter);
     if FPause then
