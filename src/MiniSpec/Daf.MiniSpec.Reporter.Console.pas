@@ -190,6 +190,11 @@ begin
   // Un filtro puede venir de MiniSpec.ini y no de -f: sin estas líneas, una ejecución parcial se lee
   // igual que una completa, y quien no escribió el .ini no sabe dónde mirar.
   OutputFilter('Filter', Context.Options.Filter, Context.Options.FilterSource);
+  // Antes de la 2.2.0, la primera ejecución guardaba su -f en el filter del .ini: uno que sigue
+  // aplicándose puede ser ese, y nadie lo pidió. Si -f lo sustituye ya no se aplica, y no se avisa.
+  if not Context.Options.Filter.IsEmpty and not Context.Options.FilterSource.IsEmpty then
+    OutputLn(0, 'WARNING: filter in ' + Context.Options.FilterSource +
+      ' is deprecated: -f replaces it. Use base-filter, which -f narrows.');
   OutputFilter('Base filter', Context.Options.BaseFilter, Context.Options.BaseFilterSource);
   // Un hook de la suite que lanza no tiene otro sitio donde salir, como el de una feature.
   var ErrMsg := Context.GetErrorDetail(Suite.RunInfo);

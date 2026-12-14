@@ -13,6 +13,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Changed
 
 - **MiniSpec**: an argument the run does not know is an error: the run stops with `Error: Unknown option: --x` and exit code 1. It was ignored, so a mistyped option or a filter without its `-f` ran the whole suite; a script that passes an option MiniSpec does not have now fails
+- **MiniSpec**: the console report warns when the filter a run applies comes from `filter` in `MiniSpec.ini`, which is deprecated: before 2.2.0 the first run saved its `-f` there
 
 ### Fixed
 

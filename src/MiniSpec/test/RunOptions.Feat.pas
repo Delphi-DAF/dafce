@@ -239,6 +239,21 @@ begin
     Result := '(none)';
 end;
 
+/// Las líneas de aviso del informe de consola, o '(none)'.
+function WarningLines(W: TRunOptionsWorld): string;
+begin
+  Result := '';
+  for var Line in W.Console.Text.Split([sLineBreak, #10]) do
+    if Line.Trim.StartsWith('WARNING:') then
+    begin
+      if Result <> '' then
+        Result := Result + ' / ';
+      Result := Result + Line.Trim;
+    end;
+  if Result = '' then
+    Result := '(none)';
+end;
+
 initialization
 
 Feature('''
@@ -456,6 +471,10 @@ The options a run applies @run-options
       begin
         Expect(FilterLines(W)).ToEqual('Base filter: ~@slow (MiniSpec.ini)');
       end)
+    .&And('it warns of nothing', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual('(none)');
+      end)
 
   .Scenario('A run names the filter of MiniSpec.ini as such')
     .Given('a run that read a MiniSpec.ini with filter=@unit', procedure(W: TRunOptionsWorld)
@@ -471,6 +490,13 @@ The options a run applies @run-options
     .&Then('its console report says Filter: @unit, and that it comes from MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
         Expect(FilterLines(W)).ToEqual('Filter: @unit (MiniSpec.ini)');
+      end)
+    // Antes de la 2.2.0, la primera ejecución guardaba su -f en filter: uno que sigue aplicándose puede
+    // ser ese, que nadie pidió.
+    .&And('it warns that filter in MiniSpec.ini is deprecated, and to use base-filter', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual(
+          'WARNING: filter in MiniSpec.ini is deprecated: -f replaces it. Use base-filter, which -f narrows.');
       end)
 
   // Separa el origen de su caricatura: anotar «(MiniSpec.ini)» en cuanto el .ini trae un filtro
@@ -491,6 +517,11 @@ The options a run applies @run-options
     .&Then('its console report says Filter: @fast, and nothing about MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
         Expect(FilterLines(W)).ToEqual('Filter: @fast');
+      end)
+    // Un filter del .ini que -f sustituye no se aplica: avisar en cada ejecución filtrada sería ruido.
+    .&And('it warns of nothing', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual('(none)');
       end)
 
   .Scenario('A run without a filter names none')

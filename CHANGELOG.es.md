@@ -13,6 +13,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Changed
 
 - **MiniSpec**: un argumento que la ejecución no conoce es un error: se para con `Error: Unknown option: --x` y código de salida 1. Se ignoraba, y una opción mal escrita o un filtro sin su `-f` ejecutaban la suite entera; un script que pase una opción que MiniSpec no tiene ahora falla
+- **MiniSpec**: el informe de consola avisa cuando el filtro que aplica una ejecución viene de `filter` en `MiniSpec.ini`, que está obsoleto: antes de la 2.2.0, la primera ejecución guardaba ahí su `-f`
 
 ### Fixed
 

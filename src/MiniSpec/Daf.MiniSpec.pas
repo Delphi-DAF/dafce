@@ -455,9 +455,9 @@ end;
 function TMiniSpec.InitConfig(const ConfigFile: string): Boolean;
 const
   Template =
-    '; MiniSpec.ini: options for every run of the specs in this folder. MiniSpec reads it and' + sLineBreak +
-    '; never writes it: --init wrote this one. The command line takes priority over it, except' + sLineBreak +
-    '; over base-filter.' + sLineBreak +
+    '; MiniSpec.ini: options for every run of every specs executable in this folder. MiniSpec' + sLineBreak +
+    '; reads it and never writes it: --init wrote this one. The command line takes priority over' + sLineBreak +
+    '; it, except over base-filter.' + sLineBreak +
     sLineBreak +
     '[minispec]' + sLineBreak +
     '; Reporters, separated by commas: console, json, junit, gherkin, gherkin-results, live.' + sLineBreak +
@@ -857,7 +857,8 @@ begin
   WriteLn('  ' + ExtractFileName(ParamStr(0)) + ' -t');
   WriteLn('  ' + ExtractFileName(ParamStr(0)) + ' -q "F:Calculator"');
   WriteLn('');
-  WriteLn('Configuration file (MiniSpec.ini next to executable):');
+  WriteLn('Configuration file (MiniSpec.ini next to the executable, shared by every specs');
+  WriteLn('executable in that folder):');
   WriteLn('  [minispec]');
   WriteLn('  reporters=console,live     # comma-separated reporter names');
   WriteLn('  base-filter=~@slow         # every run applies it; -f narrows it');

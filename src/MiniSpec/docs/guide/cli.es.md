@@ -66,7 +66,7 @@ MiApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 ## Archivo de Configuración
 
-MiniSpec lee `MiniSpec.ini` del directorio del ejecutable, si lo hay, y no lo escribe nunca: `--init` escribe uno con los valores por defecto y el resto de opciones comentadas.
+MiniSpec lee `MiniSpec.ini` del directorio del ejecutable, si lo hay, y no lo escribe nunca: `--init` escribe uno con los valores por defecto y el resto de opciones comentadas. Todos los ejecutables de specs de ese directorio leen el mismo archivo.
 
 Las opciones de línea de comandos **siempre tienen prioridad** sobre el archivo, salvo `base-filter`: lo aplican todas las ejecuciones, y `-f` lo estrecha en vez de sustituirlo. Con `base-filter=~@slow`, `-f "@unit"` ejecuta los escenarios `@unit` que no son `@slow`. El informe de consola nombra los filtros que aplica una ejecución, y cuáles vienen del archivo:
 
@@ -75,7 +75,7 @@ Filter: @unit
 Base filter: ~@slow (MiniSpec.ini)
 ```
 
-`filter` en el archivo está obsoleto: `-f` lo sustituye, así que deja de aplicarse en cuanto alguien filtra. Usa `base-filter`.
+`filter` en el archivo está obsoleto: `-f` lo sustituye, así que deja de aplicarse en cuanto alguien filtra. Usa `base-filter`. Cuando se aplica, el informe de consola avisa.
 
 Ver [Reporters](reporters.es.md) para la sintaxis completa del INI.
 
