@@ -29,6 +29,8 @@ type
     FJson: TJsonReporter;
   public
     Root: TJSONValue;
+    // Las columnas del esquema de los filtros, entre corchetes.
+    Filter, BaseFilter, Reported: string;
     constructor Create;
     destructor Destroy; override;
     procedure ExecuteAndRead;
@@ -105,14 +107,20 @@ begin
     Result := 'no ' + Field;
 end;
 
+/// El valor de una columna sin sus corchetes, que están para que el vacío se vea en la tabla.
+function Unbracket(const Value: string): string;
+begin
+  Result := Copy(Value, 2, Length(Value) - 2);
+end;
+
 initialization
 
 Feature('''
 JSON report @json-report
 
   As whoever reads a suite through its JSON report
-  I want every scenario, row and step to say the state it ended in, and the totals to be complete
-  So a pending or undefined scenario, or a skipped step, does not read as a failure or as a pass
+  I want every scenario, row and step to say the state it ended in, the totals to be complete, and the filter to be named
+  So a pending or undefined scenario, a skipped step or a filtered run does not read as a failure or as a pass
 ''')
 
 .UseWorld<TJsonReportWorld>
@@ -188,6 +196,39 @@ JSON report @json-report
       begin
         Expect(Format('%s success=%s', [FieldOf(W.Root, 'it is never reached', 'status'),
           FieldOf(W.Root, 'it is never reached', 'success')])).ToEqual('skipped success=false');
-      end);
+      end)
+
+// Quien lee el informe tiene que saber qué escenarios se dejó fuera la ejecución. El informe da el
+// filtro entero, sin decir de dónde sale cada parte: eso es configuración, y el informe no la cuenta.
+// Deja fuera el not @skip que aplica toda ejecución, que no dice nada de esta: así una con solo -f
+// informa justo de su -f. La clave está aunque no haya filtro: un informe sin ella viene de un
+// MiniSpec que no lo registra, y no dice si la ejecución se filtró.
+.Rule('The JSON names the filter the run applied: the base filter and the -f, combined')
+
+  .ScenarioOutline('A run with the filter <Filter> and the base filter <BaseFilter> reports the filter <Reported>')
+    .Given('a run reported in JSON with the filter <Filter> and the base filter <BaseFilter>',
+      procedure(W: TJsonReportWorld)
+      begin
+        Feature('It is filtered', W.Run.Suite)
+          .UseWorld<TItemWorld>
+          .Scenario('It runs')
+            .When('it runs', procedure(I: TItemWorld) begin end);
+        W.Run.Options.Filter := Unbracket(W.Filter);
+        W.Run.Options.BaseFilter := Unbracket(W.BaseFilter);
+      end)
+    .When('it runs and the report is read', procedure(W: TJsonReportWorld)
+      begin
+        W.ExecuteAndRead;
+      end)
+    .&Then('the root says the filter <Reported>', procedure(W: TJsonReportWorld)
+      begin
+        Expect('[' + RootField(W.Root, 'filter') + ']').ToEqual(W.Reported);
+      end)
+    .Examples(
+      [['Filter', 'BaseFilter', 'Reported'],
+       ['[@unit]', '[]', '[@unit]'],
+       ['[]', '[~@slow]', '[~@slow]'],
+       ['[@unit]', '[~@slow]', '[(~@slow) and (@unit)]'],
+       ['[]', '[]', '[]']]);
 
 end.

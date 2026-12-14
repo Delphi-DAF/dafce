@@ -46,13 +46,18 @@ escenarios fallados y Undefined y los hooks, y `skipped` los Pending. `--allow-u
 `--strict-pending` cambian el código de salida, no el informe. Cucumber, desde la 6.11, da un escenario
 Pending como fallo; MiniSpec lo mantiene como omitido, igual que su código de salida.
 
+Cada bloque lleva el filtro de la ejecución como propiedad `filter` dentro de `<properties>`: el
+`base-filter` y el `-f` combinados, `(~@slow) and (@unit)` si hay los dos, sin la exclusión de `@skip`
+que aplica toda ejecución. Una ejecución sin filtro no lleva propiedades.
+
 ## JSON Reporter
 
 Cada escenario, cada fila de un Scenario Outline y cada Background lleva un `status`: `pass`, `fail`,
 `pending`, `undefined`, o `skip` si no se ejecutó. Cada step lleva un `status` con los nombres del
 formateador JSON de Cucumber, `passed`, `failed`, `skipped`, `pending` y `undefined`, y `success`,
 verdadero solo para un step que pasó. La raíz lleva los totales: `passCount`, `failCount`,
-`skipCount`, `pendingCount` y `undefinedCount`.
+`skipCount`, `pendingCount` y `undefinedCount`. Lleva también el filtro de la ejecución en `filter`,
+combinado como en el informe JUnit, y vacío si la ejecución no tuvo ninguno.
 
 ## Live Reporter
 

@@ -67,7 +67,9 @@ type
     function FilterSource: string; deprecated 'The filter only comes from -f or the code';
     /// El fichero del que salió BaseFilter, o vacío si no salió de ninguno.
     property BaseFilterSource: string read FBaseFilterSource;
-    /// El filtro con el que se eligen los escenarios: BaseFilter y Filter, y nunca @skip.
+    /// BaseFilter y Filter combinados: el filtro de la ejecución, que dan los informes.
+    function CombinedFilter: string;
+    /// El filtro con el que se eligen los escenarios: CombinedFilter, y nunca @skip.
     function EffectiveFilter: string;
     property Pause: Boolean read FPause write FPause;
     property IsDryRun: Boolean read FDryRun write FDryRun;
@@ -546,13 +548,22 @@ begin
   FBaseFilterSource := '';
 end;
 
+function TMiniSpecOptions.CombinedFilter: string;
+begin
+  if FBaseFilter.IsEmpty then
+    Result := FFilter
+  else if FFilter.IsEmpty then
+    Result := FBaseFilter
+  else
+    Result := '(' + FBaseFilter + ') and (' + FFilter + ')';
+end;
+
+// Sale de CombinedFilter para que el filtro que dan los informes sea, por construcción, el aplicado.
 function TMiniSpecOptions.EffectiveFilter: string;
 begin
   Result := 'not @' + SKIP_TAG;
-  if not FBaseFilter.IsEmpty then
-    Result := Result + ' and (' + FBaseFilter + ')';
-  if not FFilter.IsEmpty then
-    Result := Result + ' and (' + FFilter + ')';
+  if not CombinedFilter.IsEmpty then
+    Result := Result + ' and (' + CombinedFilter + ')';
 end;
 
 function TMiniSpecOptions.GetReporterOptions(const ReporterName: string): TRunnerOptions;

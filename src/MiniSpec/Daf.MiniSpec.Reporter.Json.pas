@@ -192,6 +192,8 @@ begin
     Root.AddPair('pendingCount', TJSONNumber.Create(Context.Suite.RunInfo.PendingCount));
     Root.AddPair('undefinedCount', TJSONNumber.Create(Context.Suite.RunInfo.UndefinedCount));
     Root.AddPair('completedAt', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Context.CompletedAt));
+    // La clave está aunque no haya filtro: un informe sin ella no dice si la ejecución se filtró.
+    Root.AddPair('filter', Context.Options.CombinedFilter);
     FOutput := Root.Format(4);
   finally
     Root.Free;

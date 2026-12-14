@@ -10,6 +10,10 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **MiniSpec**: the JSON report carries the filter of the run in `filter`, the `base-filter` and the `-f` combined, and the JUnit report carries it as a property of each block. A tool that adds its own `filter` key to the root of the JSON now writes a second one
+
 ### Changed
 
 - **MiniSpec**: an argument the run does not know is an error: the run stops with `Error: Unknown option: --x` and exit code 1. It was ignored, so a mistyped option or a filter without its `-f` ran the whole suite; a script that passes an option MiniSpec does not have now fails
