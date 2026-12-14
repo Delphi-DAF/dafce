@@ -22,6 +22,10 @@
 
 > 💡 `--stacktrace` requiere una librería de stack traces (JclDebug, MadExcept, EurekaLog).
 
+Un argumento que la ejecución no conoce es un error: la ejecución se para antes de ejecutar nada,
+con `Error: Unknown option: --x. Use --help to see the options.` y exit code 1. Si no, una opción
+mal escrita, o un filtro sin su `-f`, ejecutaría la suite entera.
+
 ### Qué fija el exit code
 
 Una spec **fallada** y un step **undefined** lo ponen a 1; los **pendientes** no, salvo que lo pidas

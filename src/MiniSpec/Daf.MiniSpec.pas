@@ -541,7 +541,11 @@ begin
     else if Param = '--strict-pending' then
       FRoot.Options.StrictPending := True
     else if Param = '--allow-undefined' then
-      FRoot.Options.AllowUndefined := True;
+      FRoot.Options.AllowUndefined := True
+    else
+      // Ignorarlo daba una ejecución completa que se leía como la pedida: una opción que no existe, una
+      // mal escrita o un filtro sin su -f. Run lo informa como Error y sale con código 1.
+      raise Exception.CreateFmt('Unknown option: %s. Use --help to see the options.', [Param]);
   end;
 end;
 

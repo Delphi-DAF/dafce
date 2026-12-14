@@ -63,6 +63,8 @@ type
   public
     InitWrote: Boolean;
     Ran: string;
+    /// La fila: un argumento que la ejecución no conoce.
+    Argument: string;
     constructor Create;
     destructor Destroy; override;
     function ConfigFile: string;
@@ -243,7 +245,7 @@ Feature('''
 The options a run applies @run-options
 
   As whoever launches the specs, a person or an agent
-  I want a run to apply only the options it is given or that someone wrote in MiniSpec.ini, and to say which filters it applies
+  I want a run to apply only the options it is given or that someone wrote in MiniSpec.ini, to refuse the ones it does not know, and to say which filters it applies
   So a run without -f is never a partial run that reads as a whole one
 ''')
 
@@ -282,6 +284,32 @@ The options a run applies @run-options
           [W.Later.Tags, BoolToStr(W.Later.DryRun, True), BoolToStr(W.Later.Pause, True)]))
           .ToEqual('filter: [], dry run: False, pause: False');
       end)
+
+// Ignorarlo da una ejecución completa que se lee como la pedida: una opción que no existe, una mal
+// escrita o un filtro al que le falta su -f. Una fila por cada una de esas tres formas.
+.Rule('An argument the run does not know is an error, and the run does not go on without it')
+
+  .ScenarioOutline('A run given <Argument> fails, and names it')
+    .Given('a folder with no MiniSpec.ini', procedure(W: TRunOptionsWorld)
+      begin
+        CheckGiven(ConfigFileState(W)).ToEqual('there is no MiniSpec.ini');
+      end)
+    .When('a run parses <Argument>', procedure(W: TRunOptionsWorld)
+      begin
+        // Del World antes de parsear: si Parse lanza, el World lo libera igual.
+        W.Later := TArgsMiniSpec.Create;
+        W.Later.Parse([W.Argument], W.ConfigFile);
+      end)
+    .&Then('it raises an error that names <Argument>, and points to --help', procedure(W: TRunOptionsWorld)
+      begin
+        ExpectException(Raised).ToHaveMessage(
+          Format('Unknown option: %s. Use --help to see the options.', [W.Argument]));
+      end)
+    .Examples(
+      [['Argument'],
+       ['--no-config'],
+       ['--dryrun'],
+       ['@unit']])
 
 .Rule('What someone writes in MiniSpec.ini applies to every run')
 

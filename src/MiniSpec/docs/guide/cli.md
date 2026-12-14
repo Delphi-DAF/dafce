@@ -22,6 +22,10 @@
 
 > 💡 `--stacktrace` requires a stack trace library (JclDebug, MadExcept, EurekaLog).
 
+An argument the run does not know is an error: the run stops before executing anything, with
+`Error: Unknown option: --x. Use --help to see the options.` and exit code 1. Otherwise a mistyped
+option, or a filter without its `-f`, would run the whole suite.
+
 ### What sets the exit code
 
 A **failed** spec and an **undefined** step set it to 1; **pending** specs do not, unless you ask

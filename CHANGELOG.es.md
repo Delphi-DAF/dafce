@@ -10,6 +10,10 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+### Changed
+
+- **MiniSpec**: un argumento que la ejecución no conoce es un error: se para con `Error: Unknown option: --x` y código de salida 1. Se ignoraba, y una opción mal escrita o un filtro sin su `-f` ejecutaban la suite entera; un script que pase una opción que MiniSpec no tiene ahora falla
+
 ### Fixed
 
 - **MiniSpec**: una expresión de filtro que no se puede parsear ya no deja memoria reservada; `-f "Scen:("` dejaba cuatro bloques
