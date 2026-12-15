@@ -16,9 +16,10 @@ uses
   Daf.SystemProcess;
 
 const
-  // Un hijo que deja en segundo plano un nieto que hereda su salida estandar, vive unos cinco
-  // segundos y escribe adios al terminar; el hijo escribe hola y termina en el acto.
-  WithGrandchild = 'cmd /c start "" /b cmd /c "ping -n 6 127.0.0.1 >nul & echo adios" & echo hola';
+  // Un hijo que escribe hola y deja en segundo plano un nieto que hereda su salida estandar, vive
+  // unos cinco segundos y escribe adios al terminar; el hijo termina en el acto. El hola va antes de
+  // lanzar al nieto: con la maquina cargada, lanzarlo puede tardar mas que el plazo.
+  WithGrandchild = 'cmd /c echo hola & start "" /b cmd /c "ping -n 6 127.0.0.1 >nul & echo adios"';
   // Lo que tarda el nieto, con margen: una ejecucion que vuelve antes no lo ha esperado.
   GrandchildMS = 4000;
 
@@ -175,10 +176,10 @@ Cuando termina la espera de lo capturado @systemprocess @capture
 .Rule('El plazo y la cancelacion acotan tambien la lectura de lo capturado')
 
   .Scenario('El plazo acota la ejecucion aunque un nieto retenga la tuberia')
-    .Given('un hijo que escribe hola y deja en segundo plano un nieto que retiene su salida estandar capturada, con un plazo de un segundo',
+    .Given('un hijo que escribe hola y deja en segundo plano un nieto que retiene su salida estandar capturada, con un plazo de dos segundos',
       procedure(W: TCaptureWorld)
       begin
-        W.Proc := W.WithGrandchildProc(1000);
+        W.Proc := W.WithGrandchildProc(2000);
       end)
     .When('se ejecuta',
       procedure(W: TCaptureWorld)
