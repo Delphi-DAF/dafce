@@ -28,6 +28,9 @@ type
 implementation
 
 uses
+{$IFDEF MSWINDOWS}
+  Winapi.Windows,
+{$ENDIF}
   System.IOUtils,
   System.Generics.Collections;
 
@@ -71,6 +74,26 @@ end;
 function TimestampToXml(const At: TDateTime): string;
 begin
   Result := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', At);
+end;
+
+// El nombre DNS de la máquina, el que da hostname; si no se sabe, localhost, como en Ant.
+function HostName: string;
+begin
+  Result := '';
+{$IFDEF MSWINDOWS}
+  var Size: DWORD := 0;
+  GetComputerNameEx(ComputerNameDnsHostname, nil, Size);
+  if Size > 0 then
+  begin
+    SetLength(Result, Size);
+    if GetComputerNameEx(ComputerNameDnsHostname, PChar(Result), Size) then
+      SetLength(Result, Size)
+    else
+      Result := '';
+  end;
+{$ENDIF}
+  if Result.IsEmpty then
+    Result := 'localhost';
 end;
 
 function FirstStepWith(const Steps: TList<IScenarioStep>; Outcome: TSpecRunResult): IScenarioStep;
@@ -200,12 +223,12 @@ begin
 end;
 
 // El bloque lleva cuándo empezó y lo que tardó lo que lo ejecuta: la suite, o una feature.
-function TestSuite(const Name, Properties, Cases: string; const Counts: TCaseCounts;
+function TestSuite(const Name, Host, Properties, Cases: string; const Counts: TCaseCounts;
   const RunInfo: TSpecRunInfo): string;
 begin
-  Result := Format('  <testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="%d" timestamp="%s" time="%s">',
+  Result := Format('  <testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="%d" timestamp="%s" hostname="%s" time="%s">',
     [EscapeXml(Name), Counts.Tests, Counts.Failures, Counts.Skipped, TimestampToXml(RunInfo.StartedAt),
-    TimeToXml(RunInfo.ExecTimeMs)]) + sLineBreak +
+    EscapeXml(Host), TimeToXml(RunInfo.ExecTimeMs)]) + sLineBreak +
     Properties + Cases + '  </testsuite>' + sLineBreak;
 end;
 
@@ -237,6 +260,7 @@ var
 begin
   var Total := Default(TCaseCounts);
   var Properties := FilterProperties(Context.Options);
+  var Host := HostName;
   var Blocks := '';
   // The hooks of the suite get a block of their own, which exists only when one of them failed.
   var SuiteName := Context.Suite.Title;
@@ -247,7 +271,7 @@ begin
     HookCases(Context.Suite.AfterHooks, SuiteName, SuiteCounts);
   if SuiteCounts.Tests > 0 then
   begin
-    Blocks := Blocks + TestSuite(SuiteName, Properties, SuiteCases, SuiteCounts, Context.Suite.RunInfo);
+    Blocks := Blocks + TestSuite(SuiteName, Host, Properties, SuiteCases, SuiteCounts, Context.Suite.RunInfo);
     Total.Add(SuiteCounts);
   end;
   // A feature with no case listed is left out.
@@ -257,7 +281,7 @@ begin
     var Cases := FeatureCases(Context, Feature, Counts);
     if Counts.Tests > 0 then
     begin
-      Blocks := Blocks + TestSuite(Feature.Title, Properties, Cases, Counts, (Feature as ISpecItem).RunInfo);
+      Blocks := Blocks + TestSuite(Feature.Title, Host, Properties, Cases, Counts, (Feature as ISpecItem).RunInfo);
       Total.Add(Counts);
     end;
   end;

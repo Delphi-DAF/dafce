@@ -52,7 +52,8 @@ of `@skip` that every run applies. A run without a filter carries no properties.
 
 Each block carries in `timestamp` when it started, to the second and without a time zone, as Ant
 writes it: the root and the block of the suite, when the run started; the block of a feature, when
-the feature started.
+the feature started. Each block, but not the root, also carries in `hostname` the name of the
+machine that ran it, the one `hostname` prints, or `localhost` when the system does not say.
 
 ## JSON Reporter
 

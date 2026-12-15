@@ -9,6 +9,7 @@ interface
 implementation
 
 uses
+  Winapi.Winsock2,
   System.SysUtils,
   System.DateUtils,
   System.StrUtils,
@@ -146,6 +147,24 @@ begin
   repeat
     Sleep(10);
   until SecondOf(Now) <> Second;
+end;
+
+/// El nombre de esta máquina, preguntado a Winsock: otra API que la del informe, para no comparar el
+/// informe consigo mismo.
+function ThisMachine: string;
+var
+  Data: TWSAData;
+  Name: array[0..255] of AnsiChar;
+begin
+  Result := '(Winsock did not say)';
+  if WSAStartup($0202, Data) <> 0 then
+    Exit;
+  try
+    if gethostname(Name, SizeOf(Name)) = 0 then
+      Result := string(AnsiString(PAnsiChar(@Name[0])));
+  finally
+    WSACleanup;
+  end;
 end;
 
 initialization
@@ -404,6 +423,33 @@ JUnit report @junit-report
       begin
         Expect(AttrOf(W.Xml, 'testsuite', 'Nested', 'timestamp'))
           .ToBeBetween(IsoSeconds(W.LaunchedAt), IsoSeconds(W.HookNotedAt));
+      end)
+
+// Cada bloque dice en qué máquina se ejecutó, en hostname, como lo escribe Ant: un CI que junta los
+// informes de varias máquinas las distingue por él.
+.Rule('JUnit names the machine that ran each block')
+
+  .Scenario('Each block carries the name of this machine')
+    .Given('a run reported in JUnit with two features',
+      procedure(W: TJUnitReportWorld)
+      begin
+        Feature('First', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It runs')
+            .When('it runs', procedure(C: TCaseWorld) begin end);
+        Feature('Second', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It runs too')
+            .When('it runs', procedure(C: TCaseWorld) begin end);
+      end)
+    .When('it runs and the report is read', procedure(W: TJUnitReportWorld)
+      begin
+        W.ExecuteAndRead;
+      end)
+    .&Then('both blocks carry the name of this machine in hostname', procedure(W: TJUnitReportWorld)
+      begin
+        Expect(AttrOf(W.Xml, 'testsuite', 'First', 'hostname')).ToEqual(EscapedName(ThisMachine));
+        Expect(AttrOf(W.Xml, 'testsuite', 'Second', 'hostname')).ToEqual(EscapedName(ThisMachine));
       end);
 
 end.

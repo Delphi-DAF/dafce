@@ -52,7 +52,8 @@ que aplica toda ejecución. Una ejecución sin filtro no lleva propiedades.
 
 Cada bloque lleva en `timestamp` cuándo empezó, al segundo y sin zona horaria, como lo escribe Ant:
 la raíz y el bloque de la suite, cuándo empezó la ejecución; el bloque de una feature, cuándo empezó
-la feature.
+la feature. Cada bloque, pero no la raíz, lleva además en `hostname` el nombre de la máquina que lo
+ejecutó, el que imprime `hostname`, o `localhost` si el sistema no lo dice.
 
 ## JSON Reporter
 
