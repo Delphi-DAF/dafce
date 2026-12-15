@@ -50,6 +50,11 @@ Cada bloque lleva el filtro de la ejecución como propiedad `filter` dentro de `
 `base-filter` y el `-f` combinados, `(~@slow) and (@unit)` si hay los dos, sin la exclusión de `@skip`
 que aplica toda ejecución. Una ejecución sin filtro no lleva propiedades.
 
+Cada bloque lleva en `timestamp` cuándo empezó, al segundo y sin zona horaria, como lo escribe Ant:
+la raíz y el bloque de la suite, cuándo empezó la ejecución; el bloque de una feature, cuándo empezó
+la feature. Cada bloque, pero no la raíz, lleva además en `hostname` el nombre de la máquina que lo
+ejecutó, el que imprime `hostname`, o `localhost` si el sistema no lo dice.
+
 ## JSON Reporter
 
 Cada escenario, cada fila de un Scenario Outline y cada Background lleva un `status`: `pass`, `fail`,
@@ -57,7 +62,8 @@ Cada escenario, cada fila de un Scenario Outline y cada Background lleva un `sta
 formateador JSON de Cucumber, `passed`, `failed`, `skipped`, `pending` y `undefined`, y `success`,
 verdadero solo para un step que pasó. La raíz lleva los totales: `passCount`, `failCount`,
 `skipCount`, `pendingCount` y `undefinedCount`. Lleva también el filtro de la ejecución en `filter`,
-combinado como en el informe JUnit, y vacío si la ejecución no tuvo ninguno.
+combinado como en el informe JUnit, y vacío si la ejecución no tuvo ninguno. Fecha la ejecución con
+`timestamp`, cuándo empezó, como en el informe JUnit, y `completedAt`, cuándo acabó.
 
 ## Live Reporter
 

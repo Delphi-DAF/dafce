@@ -50,6 +50,11 @@ Each block carries the filter of the run as a `filter` property inside `<propert
 `base-filter` and the `-f` combined, `(~@slow) and (@unit)` when there are both, without the exclusion
 of `@skip` that every run applies. A run without a filter carries no properties.
 
+Each block carries in `timestamp` when it started, to the second and without a time zone, as Ant
+writes it: the root and the block of the suite, when the run started; the block of a feature, when
+the feature started. Each block, but not the root, also carries in `hostname` the name of the
+machine that ran it, the one `hostname` prints, or `localhost` when the system does not say.
+
 ## JSON Reporter
 
 Each scenario, each row of a Scenario Outline and each Background carries a `status`: `pass`, `fail`,
@@ -57,7 +62,8 @@ Each scenario, each row of a Scenario Outline and each Background carries a `sta
 Cucumber's JSON formatter, `passed`, `failed`, `skipped`, `pending` and `undefined`, and `success`,
 true only for a step that passed. The root carries the totals: `passCount`, `failCount`, `skipCount`,
 `pendingCount` and `undefinedCount`. It also carries the filter of the run in `filter`, combined as
-in the JUnit report, and empty when the run had none.
+in the JUnit report, and empty when the run had none. It dates the run with `timestamp`, when it
+started, as in the JUnit report, and `completedAt`, when it ended.
 
 ## Live Reporter
 
