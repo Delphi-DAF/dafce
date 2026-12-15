@@ -191,6 +191,8 @@ begin
     Root.AddPair('skipCount', TJSONNumber.Create(Context.Suite.RunInfo.SkipCount));
     Root.AddPair('pendingCount', TJSONNumber.Create(Context.Suite.RunInfo.PendingCount));
     Root.AddPair('undefinedCount', TJSONNumber.Create(Context.Suite.RunInfo.UndefinedCount));
+    // timestamp es cuándo empezó la ejecución, como en JUnit; completedAt, cuándo acabó.
+    Root.AddPair('timestamp', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Context.Suite.RunInfo.StartedAt));
     Root.AddPair('completedAt', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Context.CompletedAt));
     // La clave está aunque no haya filtro: un informe sin ella no dice si la ejecución se filtró.
     Root.AddPair('filter', Context.Options.CombinedFilter);

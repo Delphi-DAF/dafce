@@ -1213,6 +1213,7 @@ procedure TSpecRun.Execute;
 begin
   PushSpecContext(FContext);
   try
+    var StartedAt := Now;
     var Clock := TStopwatch.StartNew;
     // El contexto de suite envuelve a los hooks: se crea antes del primero y se destruye
     // despues del ultimo, que es lo que significa «compartido por toda la suite». Un dry-run no
@@ -1240,6 +1241,7 @@ begin
         SuiteImpl.TearDownSuiteContext;
     end;
     // Antes de informar, que es cuando los reporters la leen.
+    SuiteImpl.NoteStartedAt(StartedAt);
     SuiteImpl.NoteExecTime(Clock.ElapsedMilliseconds);
     // Se informa siempre, aunque no haya listeners: es lo que fija la suite en el runner, de donde
     // sale FeatureCount. Sin destinos declarados no imprime nada.

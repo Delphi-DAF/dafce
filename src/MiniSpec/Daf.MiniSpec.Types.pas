@@ -92,6 +92,11 @@ type
     State: TSpecRunState;
     Result: TSpecRunResult;
     ExecTimeMs: Int64;
+    /// <summary>
+    /// When it started to run. The suite and each feature note it, and the reports date the run and
+    /// each block with it; in other items it stays at zero.
+    /// </summary>
+    StartedAt: TDateTime;
     Error: Exception;
     /// <summary>
     /// Aggregated counts of child Examples by result kind.
@@ -862,6 +867,8 @@ type
     /// Lo que tardó la suite entera. Lo apunta quien la ejecuta, que es quien sabe dónde empieza y
     /// acaba: su contexto, sus hooks y sus features.
     procedure NoteExecTime(const Ms: Int64);
+    /// Cuándo empezó la suite. Lo apunta quien la ejecuta, como NoteExecTime.
+    procedure NoteStartedAt(const At: TDateTime);
     property Title: string read GetTitle write SetTitle;
     property Features: TList<IFeature> read GetFeatures;
     property BeforeHooks: TList<IHook> read GetBeforeHooks;
@@ -1048,6 +1055,7 @@ begin
   State := TSpecRunState.srsPrepared;
   Result := TSpecRunResult.srrNone;
   ExecTimeMs := 0;
+  StartedAt := 0;
   FreeAndNil(Error);
   for var K := Low(TResultKind) to High(TResultKind) do
     Counts[K] := 0;
@@ -2028,6 +2036,7 @@ procedure TFeature<T>.Run(const Matcher: TSpecMatcher; const DryRun: Boolean);
 var
   Ctx: TSpecContextImpl;
 begin
+  var StartedAt := Now;
   var SW := TStopwatch.StartNew;
   FRunInfo.State := srsRunning;
   FRunInfo.Result := srrSuccess;
@@ -2103,6 +2112,7 @@ begin
 
   FRunInfo.State := srsFinished;
   FRunInfo.ExecTimeMs := SW.ElapsedMilliseconds;
+  FRunInfo.StartedAt := StartedAt;
 end;
 
 procedure TFeature<T>.SetBackGround(const Value: IBackground);
@@ -2238,6 +2248,11 @@ end;
 procedure TSpecSuite.NoteExecTime(const Ms: Int64);
 begin
   FRunInfo.ExecTimeMs := Ms;
+end;
+
+procedure TSpecSuite.NoteStartedAt(const At: TDateTime);
+begin
+  FRunInfo.StartedAt := At;
 end;
 
 { TRule<T> }

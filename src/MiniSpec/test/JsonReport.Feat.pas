@@ -10,6 +10,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.JSON,
   Daf.MiniSpec,
   Daf.MiniSpec.Types,
@@ -31,6 +32,8 @@ type
     Root: TJSONValue;
     // Las columnas del esquema de los filtros, entre corchetes.
     Filter, BaseFilter, Reported: string;
+    // Cuándo se lanzó la ejecución, y la hora que apunta su escenario mientras corre.
+    LaunchedAt, NotedAt: TDateTime;
     constructor Create;
     destructor Destroy; override;
     procedure ExecuteAndRead;
@@ -111,6 +114,21 @@ end;
 function Unbracket(const Value: string): string;
 begin
   Result := Copy(Value, 2, Length(Value) - 2);
+end;
+
+/// Una hora como la da el informe: al segundo, y comparable como texto.
+function IsoSeconds(const At: TDateTime): string;
+begin
+  Result := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', At);
+end;
+
+/// Espera a que el reloj cambie de segundo: lo que pasa después ya no comparte segundo con lo de antes.
+procedure WaitForNextSecond;
+begin
+  var Second := SecondOf(Now);
+  repeat
+    Sleep(10);
+  until SecondOf(Now) <> Second;
 end;
 
 initialization
@@ -229,6 +247,37 @@ JSON report @json-report
        ['[@unit]', '[]', '[@unit]'],
        ['[]', '[~@slow]', '[~@slow]'],
        ['[@unit]', '[~@slow]', '[(~@slow) and (@unit)]'],
-       ['[]', '[]', '[]']]);
+       ['[]', '[]', '[]']])
+
+// El informe fecha la ejecución por su inicio, en timestamp, como JUnit; completedAt dice cuándo
+// acabó. La ejecución cruza un cambio de segundo para que las dos no puedan coincidir.
+.Rule('The JSON dates the run: timestamp when it started, completedAt when it ended')
+
+  .Scenario('A run that crosses a change of second')
+    .Given('a run reported in JSON whose scenario notes the time and waits for the next second',
+      procedure(W: TJsonReportWorld)
+      begin
+        Feature('It waits', W.Run.Suite)
+          .UseWorld<TItemWorld>
+          .Scenario('It notes the time')
+            .When('it notes the time and waits for the next second', procedure(I: TItemWorld)
+              begin
+                W.NotedAt := Now;
+                WaitForNextSecond;
+              end);
+      end)
+    .When('it is launched and the report is read', procedure(W: TJsonReportWorld)
+      begin
+        W.LaunchedAt := Now;
+        W.ExecuteAndRead;
+      end)
+    .&Then('timestamp is not before the launch, nor after the scenario noted the time', procedure(W: TJsonReportWorld)
+      begin
+        Expect(RootField(W.Root, 'timestamp')).ToBeBetween(IsoSeconds(W.LaunchedAt), IsoSeconds(W.NotedAt));
+      end)
+    .&And('completedAt is after timestamp', procedure(W: TJsonReportWorld)
+      begin
+        Expect(RootField(W.Root, 'completedAt')).ToBeGreaterThan(RootField(W.Root, 'timestamp'));
+      end);
 
 end.
