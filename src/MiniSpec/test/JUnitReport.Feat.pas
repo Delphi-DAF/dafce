@@ -10,6 +10,7 @@ implementation
 
 uses
   System.SysUtils,
+  System.DateUtils,
   System.StrUtils,
   System.IOUtils,
   System.RegularExpressions,
@@ -34,6 +35,8 @@ type
     Xml: string;
     // Las columnas del esquema de los filtros: las de entrada, entre corchetes.
     Filter, BaseFilter, Properties: string;
+    // Cuándo se lanzó la ejecución, y la hora que apunta cada parte mientras corre.
+    LaunchedAt, FirstNotedAt, SecondNotedAt, HookNotedAt: TDateTime;
     constructor Create;
     destructor Destroy; override;
     procedure ExecuteAndRead;
@@ -128,6 +131,21 @@ end;
 function Unbracket(const Value: string): string;
 begin
   Result := Copy(Value, 2, Length(Value) - 2);
+end;
+
+/// Una hora como la da el informe: al segundo, y comparable como texto.
+function IsoSeconds(const At: TDateTime): string;
+begin
+  Result := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', At);
+end;
+
+/// Espera a que el reloj cambie de segundo: lo que pasa después ya no comparte segundo con lo de antes.
+procedure WaitForNextSecond;
+begin
+  var Second := SecondOf(Now);
+  repeat
+    Sleep(10);
+  until SecondOf(Now) <> Second;
 end;
 
 initialization
@@ -316,6 +334,76 @@ JUnit report @junit-report
        ['[@unit]', '[]', 'filter=@unit'],
        ['[]', '[~@slow]', 'filter=~@slow'],
        ['[@unit]', '[~@slow]', 'filter=(~@slow) and (@unit)'],
-       ['[]', '[]', '(none)']]);
+       ['[]', '[]', '(none)']])
+
+// Cada bloque dice cuándo empezó, en timestamp, como lo escribe Ant: el raíz y el de los hooks de la
+// suite, cuando empezó la ejecución; el de cada feature, cuando empezó la feature. La primera feature
+// cruza un cambio de segundo para que la segunda no pueda compartir hora con el inicio.
+.Rule('JUnit dates the run and each block by when it started')
+
+  .Scenario('The root and each feature carry the time they started')
+    .Given('a run reported in JUnit whose first feature notes the time and waits for the next second, and whose second feature notes the time',
+      procedure(W: TJUnitReportWorld)
+      begin
+        Feature('First', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It notes the time and waits')
+            .When('it notes the time and waits for the next second', procedure(C: TCaseWorld)
+              begin
+                W.FirstNotedAt := Now;
+                WaitForNextSecond;
+              end);
+        Feature('Second', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It notes the time')
+            .When('it notes the time', procedure(C: TCaseWorld)
+              begin
+                W.SecondNotedAt := Now;
+              end);
+      end)
+    .When('it is launched and the report is read', procedure(W: TJUnitReportWorld)
+      begin
+        W.LaunchedAt := Now;
+        W.ExecuteAndRead;
+      end)
+    .&Then('the root and the first block carry a time not before the launch, nor after the first note', procedure(W: TJUnitReportWorld)
+      begin
+        Expect(AttrOf(W.Xml, 'testsuites', 'MiniSpec', 'timestamp'))
+          .ToBeBetween(IsoSeconds(W.LaunchedAt), IsoSeconds(W.FirstNotedAt));
+        Expect(AttrOf(W.Xml, 'testsuite', 'First', 'timestamp'))
+          .ToBeBetween(IsoSeconds(W.LaunchedAt), IsoSeconds(W.FirstNotedAt));
+      end)
+    .&And('the second block carries a time after the first note, and not after its own', procedure(W: TJUnitReportWorld)
+      begin
+        var Second := AttrOf(W.Xml, 'testsuite', 'Second', 'timestamp');
+        Expect(Second).ToBeGreaterThan(IsoSeconds(W.FirstNotedAt));
+        Expect(Second).ToBeLessOrEqual(IsoSeconds(W.SecondNotedAt));
+      end)
+
+  .Scenario('The block of the suite hooks carries the time the run started')
+    .Given('a run reported in JUnit with a Before hook of the suite that notes the time and raises',
+      procedure(W: TJUnitReportWorld)
+      begin
+        W.Run.Suite.AddBeforeHook('it notes the time and cannot prepare',
+          procedure
+          begin
+            W.HookNotedAt := Now;
+            raise Exception.Create('the suite cannot start');
+          end);
+        Feature('It never runs', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It would pass')
+            .When('it runs', procedure(C: TCaseWorld) begin end);
+      end)
+    .When('it is launched and the report is read', procedure(W: TJUnitReportWorld)
+      begin
+        W.LaunchedAt := Now;
+        W.ExecuteAndRead;
+      end)
+    .&Then('the block of the suite carries a time not before the launch, nor after the hook noted it', procedure(W: TJUnitReportWorld)
+      begin
+        Expect(AttrOf(W.Xml, 'testsuite', 'Nested', 'timestamp'))
+          .ToBeBetween(IsoSeconds(W.LaunchedAt), IsoSeconds(W.HookNotedAt));
+      end);
 
 end.

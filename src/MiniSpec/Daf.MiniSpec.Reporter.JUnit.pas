@@ -67,6 +67,12 @@ begin
   Result := FormatFloat('0.000', Ms / 1000.0, XmlFormatSettings);
 end;
 
+// Al segundo y sin zona horaria, como lo escribe Ant y lo admite el esquema que leen los CI.
+function TimestampToXml(const At: TDateTime): string;
+begin
+  Result := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', At);
+end;
+
 function FirstStepWith(const Steps: TList<IScenarioStep>; Outcome: TSpecRunResult): IScenarioStep;
 begin
   Result := nil;
@@ -193,10 +199,13 @@ begin
       '    </properties>' + sLineBreak;
 end;
 
-function TestSuite(const Name, Properties, Cases: string; const Counts: TCaseCounts; const TimeMs: Int64): string;
+// El bloque lleva cuándo empezó y lo que tardó lo que lo ejecuta: la suite, o una feature.
+function TestSuite(const Name, Properties, Cases: string; const Counts: TCaseCounts;
+  const RunInfo: TSpecRunInfo): string;
 begin
-  Result := Format('  <testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="%d" time="%s">',
-    [EscapeXml(Name), Counts.Tests, Counts.Failures, Counts.Skipped, TimeToXml(TimeMs)]) + sLineBreak +
+  Result := Format('  <testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="%d" timestamp="%s" time="%s">',
+    [EscapeXml(Name), Counts.Tests, Counts.Failures, Counts.Skipped, TimestampToXml(RunInfo.StartedAt),
+    TimeToXml(RunInfo.ExecTimeMs)]) + sLineBreak +
     Properties + Cases + '  </testsuite>' + sLineBreak;
 end;
 
@@ -238,7 +247,7 @@ begin
     HookCases(Context.Suite.AfterHooks, SuiteName, SuiteCounts);
   if SuiteCounts.Tests > 0 then
   begin
-    Blocks := Blocks + TestSuite(SuiteName, Properties, SuiteCases, SuiteCounts, Context.Suite.RunInfo.ExecTimeMs);
+    Blocks := Blocks + TestSuite(SuiteName, Properties, SuiteCases, SuiteCounts, Context.Suite.RunInfo);
     Total.Add(SuiteCounts);
   end;
   // A feature with no case listed is left out.
@@ -248,7 +257,7 @@ begin
     var Cases := FeatureCases(Context, Feature, Counts);
     if Counts.Tests > 0 then
     begin
-      Blocks := Blocks + TestSuite(Feature.Title, Properties, Cases, Counts, (Feature as ISpecItem).RunInfo.ExecTimeMs);
+      Blocks := Blocks + TestSuite(Feature.Title, Properties, Cases, Counts, (Feature as ISpecItem).RunInfo);
       Total.Add(Counts);
     end;
   end;
@@ -256,8 +265,9 @@ begin
   SB := TStringBuilder.Create;
   try
     SB.AppendLine('<?xml version="1.0" encoding="UTF-8"?>');
-    SB.AppendFormat('<testsuites name="MiniSpec" tests="%d" failures="%d" errors="0" skipped="%d" time="%s">',
-      [Total.Tests, Total.Failures, Total.Skipped, TimeToXml(Context.Suite.RunInfo.ExecTimeMs)]);
+    SB.AppendFormat('<testsuites name="MiniSpec" tests="%d" failures="%d" errors="0" skipped="%d" timestamp="%s" time="%s">',
+      [Total.Tests, Total.Failures, Total.Skipped, TimestampToXml(Context.Suite.RunInfo.StartedAt),
+      TimeToXml(Context.Suite.RunInfo.ExecTimeMs)]);
     SB.AppendLine;
     SB.Append(Blocks);
     SB.AppendLine('</testsuites>');

@@ -13,6 +13,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 ### Added
 
 - **MiniSpec**: the JSON report carries the filter of the run in `filter`, the `base-filter` and the `-f` combined, and the JUnit report carries it as a property of each block. A tool that adds its own `filter` key to the root of the JSON now writes a second one
+- **MiniSpec**: the JSON report says when the run started, in `timestamp`, next to `completedAt`; the JUnit report carries `timestamp` in each block, with the start of the run or of its feature
 
 ### Changed
 

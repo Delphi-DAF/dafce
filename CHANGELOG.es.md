@@ -13,6 +13,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 ### Added
 
 - **MiniSpec**: el informe JSON lleva el filtro de la ejecución en `filter`, el `base-filter` y el `-f` combinados, y el JUnit lo lleva como propiedad de cada bloque. Una herramienta que añada su propia clave `filter` a la raíz del JSON escribe ahora una segunda
+- **MiniSpec**: el informe JSON dice cuándo empezó la ejecución, en `timestamp`, junto a `completedAt`; el JUnit lleva `timestamp` en cada bloque, con el inicio de la ejecución o de su feature
 
 ### Changed
 
