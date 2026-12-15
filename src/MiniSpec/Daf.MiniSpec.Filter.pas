@@ -57,6 +57,8 @@ type
     FTokens: TArray<TToken>;
     FTokenIndex: Integer;
     class function Tokenize(const Expr: string): TArray<TToken>; static;
+    /// El token como se escribe, para nombrarlo en un error.
+    class function TokenText(const Token: TToken): string; static;
     function CurrentToken: TToken;
     procedure Advance;
     function ParseOr: PNode;
@@ -127,6 +129,15 @@ begin
   Result.FTokens := Tokenize(NormalizedExpr);
   Result.FTokenIndex := 0;
   Result.FRoot := Result.ParseOr;
+  // Lo que sobra tras una expresión completa no se ignora: se elegirían otros escenarios que los
+  // escritos. Con -f sale antes, como un paréntesis sin cerrar, porque la ejecución envuelve el
+  // filtro entre paréntesis; con --query, aquí.
+  if Result.CurrentToken.Kind <> tkEOF then
+  begin
+    var Extra := TokenText(Result.CurrentToken);
+    Result.Free;
+    raise Exception.CreateFmt('Unexpected "%s" after a complete filter expression', [Extra]);
+  end;
 end;
 
 function TSpecFilter.IsEmpty: Boolean;
@@ -265,6 +276,24 @@ begin
   Result := Tokens;
 end;
 
+class function TSpecFilter.TokenText(const Token: TToken): string;
+begin
+  case Token.Kind of
+    tkTag: Result := '@' + Token.Value;
+    tkFeature: Result := 'Feat:' + Token.Value;
+    tkScenario: Result := 'Scen:' + Token.Value;
+    tkRule: Result := 'Rule:' + Token.Value;
+    tkCategory: Result := 'Cat:' + Token.Value;
+    tkNot: Result := 'not';
+    tkAnd: Result := 'and';
+    tkOr: Result := 'or';
+    tkLParen: Result := '(';
+    tkRParen: Result := ')';
+  else
+    Result := '';
+  end;
+end;
+
 function TSpecFilter.CurrentToken: TToken;
 begin
   if FTokenIndex < Length(FTokens) then
@@ -291,23 +320,42 @@ begin
   Result.Right := Right;
 end;
 
+// Un error a mitad de la expresión sale por excepción, y lo ya construido solo lo tiene la función
+// que lo construyó: cada una libera lo suyo antes de dejarla pasar.
+
 function TSpecFilter.ParseOr: PNode;
+var
+  Right: PNode;
 begin
   Result := ParseAnd;
   while CurrentToken.Kind = tkOr do
   begin
     Advance;
-    Result := NewNode(nkOr, '', Result, ParseAnd);
+    try
+      Right := ParseAnd;
+    except
+      FreeNode(Result);
+      raise;
+    end;
+    Result := NewNode(nkOr, '', Result, Right);
   end;
 end;
 
 function TSpecFilter.ParseAnd: PNode;
+var
+  Right: PNode;
 begin
   Result := ParseUnary;
   while CurrentToken.Kind = tkAnd do
   begin
     Advance;
-    Result := NewNode(nkAnd, '', Result, ParseUnary);
+    try
+      Right := ParseUnary;
+    except
+      FreeNode(Result);
+      raise;
+    end;
+    Result := NewNode(nkAnd, '', Result, Right);
   end;
 end;
 
@@ -355,11 +403,16 @@ begin
         Advance;
         Result := ParseOr;
         if CurrentToken.Kind <> tkRParen then
+        begin
+          FreeNode(Result);
           raise Exception.Create('Expected ) in filter expression');
+        end;
         Advance;
       end;
+    tkEOF:
+      raise Exception.Create('Unexpected end of the filter expression');
   else
-    raise Exception.CreateFmt('Unexpected token in filter expression: %d', [Ord(CurrentToken.Kind)]);
+    raise Exception.CreateFmt('Unexpected "%s" in filter expression', [TokenText(CurrentToken)]);
   end;
 end;
 

@@ -63,6 +63,8 @@ type
   public
     InitWrote: Boolean;
     Ran: string;
+    /// La fila: un argumento que la ejecución no conoce.
+    Argument: string;
     constructor Create;
     destructor Destroy; override;
     function ConfigFile: string;
@@ -237,13 +239,28 @@ begin
     Result := '(none)';
 end;
 
+/// Las líneas de aviso del informe de consola, o '(none)'.
+function WarningLines(W: TRunOptionsWorld): string;
+begin
+  Result := '';
+  for var Line in W.Console.Text.Split([sLineBreak, #10]) do
+    if Line.Trim.StartsWith('WARNING:') then
+    begin
+      if Result <> '' then
+        Result := Result + ' / ';
+      Result := Result + Line.Trim;
+    end;
+  if Result = '' then
+    Result := '(none)';
+end;
+
 initialization
 
 Feature('''
 The options a run applies @run-options
 
   As whoever launches the specs, a person or an agent
-  I want a run to apply only the options it is given or that someone wrote in MiniSpec.ini, and to say which filters it applies
+  I want a run to apply only the options it is given or that someone wrote in MiniSpec.ini, to refuse the ones it does not know, and to say which filters it applies
   So a run without -f is never a partial run that reads as a whole one
 ''')
 
@@ -282,6 +299,32 @@ The options a run applies @run-options
           [W.Later.Tags, BoolToStr(W.Later.DryRun, True), BoolToStr(W.Later.Pause, True)]))
           .ToEqual('filter: [], dry run: False, pause: False');
       end)
+
+// Ignorarlo da una ejecución completa que se lee como la pedida: una opción que no existe, una mal
+// escrita o un filtro al que le falta su -f. Una fila por cada una de esas tres formas.
+.Rule('An argument the run does not know is an error, and the run does not go on without it')
+
+  .ScenarioOutline('A run given <Argument> fails, and names it')
+    .Given('a folder with no MiniSpec.ini', procedure(W: TRunOptionsWorld)
+      begin
+        CheckGiven(ConfigFileState(W)).ToEqual('there is no MiniSpec.ini');
+      end)
+    .When('a run parses <Argument>', procedure(W: TRunOptionsWorld)
+      begin
+        // Del World antes de parsear: si Parse lanza, el World lo libera igual.
+        W.Later := TArgsMiniSpec.Create;
+        W.Later.Parse([W.Argument], W.ConfigFile);
+      end)
+    .&Then('it raises an error that names <Argument>, and points to --help', procedure(W: TRunOptionsWorld)
+      begin
+        ExpectException(Raised).ToHaveMessage(
+          Format('Unknown option: %s. Use --help to see the options.', [W.Argument]));
+      end)
+    .Examples(
+      [['Argument'],
+       ['--no-config'],
+       ['--dryrun'],
+       ['@unit']])
 
 .Rule('What someone writes in MiniSpec.ini applies to every run')
 
@@ -428,6 +471,10 @@ The options a run applies @run-options
       begin
         Expect(FilterLines(W)).ToEqual('Base filter: ~@slow (MiniSpec.ini)');
       end)
+    .&And('it warns of nothing', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual('(none)');
+      end)
 
   .Scenario('A run names the filter of MiniSpec.ini as such')
     .Given('a run that read a MiniSpec.ini with filter=@unit', procedure(W: TRunOptionsWorld)
@@ -443,6 +490,13 @@ The options a run applies @run-options
     .&Then('its console report says Filter: @unit, and that it comes from MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
         Expect(FilterLines(W)).ToEqual('Filter: @unit (MiniSpec.ini)');
+      end)
+    // Antes de la 2.2.0, la primera ejecución guardaba su -f en filter: uno que sigue aplicándose puede
+    // ser ese, que nadie pidió.
+    .&And('it warns that filter in MiniSpec.ini is deprecated, and to use base-filter', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual(
+          'WARNING: filter in MiniSpec.ini is deprecated: -f replaces it. Use base-filter, which -f narrows.');
       end)
 
   // Separa el origen de su caricatura: anotar «(MiniSpec.ini)» en cuanto el .ini trae un filtro
@@ -463,6 +517,11 @@ The options a run applies @run-options
     .&Then('its console report says Filter: @fast, and nothing about MiniSpec.ini', procedure(W: TRunOptionsWorld)
       begin
         Expect(FilterLines(W)).ToEqual('Filter: @fast');
+      end)
+    // Un filter del .ini que -f sustituye no se aplica: avisar en cada ejecución filtrada sería ruido.
+    .&And('it warns of nothing', procedure(W: TRunOptionsWorld)
+      begin
+        Expect(WarningLines(W)).ToEqual('(none)');
       end)
 
   .Scenario('A run without a filter names none')

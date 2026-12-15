@@ -22,6 +22,10 @@
 
 > 💡 `--stacktrace` requires a stack trace library (JclDebug, MadExcept, EurekaLog).
 
+An argument the run does not know is an error: the run stops before executing anything, with
+`Error: Unknown option: --x. Use --help to see the options.` and exit code 1. Otherwise a mistyped
+option, or a filter without its `-f`, would run the whole suite.
+
 ### What sets the exit code
 
 A **failed** spec and an **undefined** step set it to 1; **pending** specs do not, unless you ask
@@ -62,7 +66,7 @@ MyApp.exe -r console -r junit:output=results.xml -r json:output=report.json
 
 ## Configuration File
 
-MiniSpec reads `MiniSpec.ini` from the executable directory, if there is one, and never writes it: `--init` writes one with the defaults and every other option commented out.
+MiniSpec reads `MiniSpec.ini` from the executable directory, if there is one, and never writes it: `--init` writes one with the defaults and every other option commented out. Every specs executable in that directory reads the same file.
 
 Command line options **always take priority** over the file, except `base-filter`: every run applies it, and `-f` narrows it instead of replacing it. With `base-filter=~@slow`, `-f "@unit"` runs the `@unit` scenarios that are not `@slow`. The console report names the filters a run applies, and which come from the file:
 
@@ -71,7 +75,7 @@ Filter: @unit
 Base filter: ~@slow (MiniSpec.ini)
 ```
 
-`filter` in the file is deprecated: `-f` replaces it, so it stops applying as soon as someone filters. Use `base-filter`.
+`filter` in the file is deprecated: `-f` replaces it, so it stops applying as soon as someone filters. Use `base-filter`. When it applies, the console report warns about it.
 
 See [Reporters](reporters.md) for full INI syntax.
 

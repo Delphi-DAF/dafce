@@ -10,6 +10,22 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **MiniSpec**: an argument the run does not know is an error: the run stops with `Error: Unknown option: --x` and exit code 1. It was ignored, so a mistyped option or a filter without its `-f` ran the whole suite; a script that passes an option MiniSpec does not have now fails
+- **MiniSpec**: the console report warns when the filter a run applies comes from `filter` in `MiniSpec.ini`, which is deprecated: before 2.2.0 the first run saved its `-f` there
+
+### Fixed
+
+- **MiniSpec**: a filter expression that fails to parse no longer leaves memory allocated; `-f "Scen:("` left four blocks behind
+- **MiniSpec**: `--query` rejects text left over after a complete expression; it ignored it, so `--query "@a @b"` listed the scenarios of `@a` alone
+- **MiniSpec**: a broken filter expression names what it found where it broke; it said `Unexpected token in filter expression: 10`
+- **MiniSpec**: `-t` counts the scenarios inside a rule and the tags of the rule and its scenarios, and lists the tags in alphabetical order; it said `Scenarios: 0` for a feature whose scenarios are all in rules
+- **MiniSpec**: the summary and the JUnit report give how long the run took; they said `0 ms` and `<testsuites ... time="0.000">`
+- **MiniSpec**: the `json` and `junit` reports create the folder of their `output` file, as `gherkin` already did; they stopped the run with `The specified path was not found`
+- **MiniSpec**: an unknown reporter name, or a report that cannot be written, ends the run with `Error:` and its reason, and exit code 1; the process died with an unhandled exception and leaked memory
+- **MiniSpec**: the banner gives the version of the release; it said `MiniSpec v1.3.0`
+
 ## [2.2.0] - 2026-12-03
 
 ### Added

@@ -87,7 +87,7 @@ function Invoke-Prepare {
 
     if ($DryRun) {
         Write-DryRun "CHANGELOG.md y CHANGELOG.es.md: [Unreleased] -> [$newVersion] - $(Get-Date -Format 'yyyy-MM-dd'), enlaces contra v$currentVersion"
-        Write-DryRun "src/VERSION.txt: $currentVersion -> $newVersion"
+        Write-DryRun "src/VERSION.txt y la constante Version de MiniSpec: $currentVersion -> $newVersion"
         Write-DryRun "git commit -m '$(Get-ReleaseSubject $newVersion)'"
         Write-Host ''
         Write-Host 'No se ha modificado nada.' -ForegroundColor Green
@@ -97,7 +97,7 @@ function Invoke-Prepare {
 
     Update-Changelog -Files $Changelogs -Version $newVersion -PreviousVersion $currentVersion
     Set-Version $newVersion
-    New-ReleaseCommit -Version $newVersion -Files (@(Get-VersionFile) + $Changelogs)
+    New-ReleaseCommit -Version $newVersion -Files ((Get-VersionFiles) + $Changelogs)
 
     Write-Host "Release $newVersion preparada." -ForegroundColor Green
     Write-Host ''
