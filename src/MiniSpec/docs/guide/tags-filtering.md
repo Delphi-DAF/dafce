@@ -65,7 +65,8 @@ like a suite that passed. Pick one word the description contains.
 
 `base-filter` in `MiniSpec.ini` applies to every run, and `-f` narrows it: with `base-filter=~@slow`,
 `-f "@unit"` runs `@unit and ~@slow`, and a run without `-f` runs everything that is not `@slow`.
-`-t` and `-q` ignore it. See [Command Line](cli.md#configuration-file).
+`-t` and `-q` ignore it. It has no command line form: to add a condition to one run, write it into
+`-f`, as in `-f "@unit and ~@flaky"`. See [Command Line](cli.md#configuration-file).
 
 ---
 

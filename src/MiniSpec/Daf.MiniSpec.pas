@@ -457,7 +457,7 @@ const
   Template =
     '; MiniSpec.ini: options for every run of every specs executable in this folder. MiniSpec' + sLineBreak +
     '; reads it and never writes it: --init wrote this one. The command line takes priority over' + sLineBreak +
-    '; it, except over base-filter.' + sLineBreak +
+    '; it. The filter of each run goes in -f: a filter here is an error.' + sLineBreak +
     sLineBreak +
     '[minispec]' + sLineBreak +
     '; Reporters, separated by commas: console, json, junit, gherkin, gherkin-results, live.' + sLineBreak +
@@ -866,7 +866,8 @@ begin
   WriteLn('  [reporter.live]');
   WriteLn('  port=8080');
   WriteLn('');
-  WriteLn('  CLI options override INI settings, except base-filter.');
+  WriteLn('  CLI options override INI settings. The filter of each run goes in -f:');
+  WriteLn('  filter in the INI is an error.');
 end;
 
 initialization
