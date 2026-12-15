@@ -32,6 +32,8 @@ type
     FJUnit: TJUnitReporter;
   public
     Xml: string;
+    // Las columnas del esquema de los filtros: las de entrada, entre corchetes.
+    Filter, BaseFilter, Properties: string;
     constructor Create;
     destructor Destroy; override;
     procedure ExecuteAndRead;
@@ -99,6 +101,35 @@ begin
     Result := 'no attribute ' + Attr;
 end;
 
+/// Las propiedades del bloque testsuite con ese nombre, como nombre=valor: '(none)' si no lleva
+/// ninguna ni elemento properties, y otro texto si lo lleva vacío o si van fuera de él.
+function PropertiesOf(const Xml, SuiteName: string): string;
+begin
+  var Start := Pos('<testsuite name="' + EscapedName(SuiteName) + '"', Xml);
+  if Start = 0 then
+    Exit('no testsuite named ' + SuiteName);
+  var Block := Copy(Xml, Start, PosEx('</testsuite>', Xml, Start) - Start);
+  Result := '';
+  for var M in TRegEx.Matches(Block, '<property name="([^"]*)" value="([^"]*)"/>') do
+  begin
+    if Result <> '' then
+      Result := Result + ' / ';
+    Result := Result + M.Groups[1].Value + '=' + M.Groups[2].Value;
+  end;
+  if (Result = '') and Block.Contains('<properties>') then
+    Exit('an empty <properties>');
+  if Result = '' then
+    Exit('(none)');
+  if not Block.Contains('<properties>') then
+    Result := 'outside <properties>: ' + Result;
+end;
+
+/// El valor de una columna sin sus corchetes, que están para que el vacío se vea en la tabla.
+function Unbracket(const Value: string): string;
+begin
+  Result := Copy(Value, 2, Length(Value) - 2);
+end;
+
 initialization
 
 Feature('''
@@ -106,7 +137,7 @@ JUnit report @junit-report
 
   As whoever reads a suite in CI through its JUnit report
   I want every case to say what the run counted, and every failing hook to be a case
-  So a pending, undefined or filtered scenario, or a hook that raised, reads the same as in the console
+  So a pending, undefined or filtered scenario, a hook that raised, or the filter of the run, read the same as in the console
 ''')
 
 .UseWorld<TJUnitReportWorld>
@@ -254,6 +285,37 @@ JUnit report @junit-report
         var Block := Copy(W.Xml, Pos('<testsuite name="Its Before raises"', W.Xml), MaxInt);
         Expect(CaseOf(Block, 'it cannot prepare the feature')).ToContain('<failure');
         Expect(CaseOf(Block, 'it cannot prepare the feature')).ToContain('the feature cannot start');
-      end);
+      end)
+
+// Un CI que lee el informe tiene que ver que la ejecución se filtró, y con qué filtro: el base-filter
+// y el -f combinados, como en el JSON. JUnit solo admite propiedades dentro de cada testsuite: cada
+// bloque la lleva, y sin filtro no hay elemento properties.
+.Rule('JUnit names the filter the run applied: the base filter and the -f, combined')
+
+  .ScenarioOutline('A run with the filter <Filter> and the base filter <BaseFilter> carries <Properties>')
+    .Given('a run reported in JUnit with the filter <Filter> and the base filter <BaseFilter>',
+      procedure(W: TJUnitReportWorld)
+      begin
+        Feature('It is filtered', W.Run.Suite)
+          .UseWorld<TCaseWorld>
+          .Scenario('It runs')
+            .When('it runs', procedure(C: TCaseWorld) begin end);
+        W.Run.Options.Filter := Unbracket(W.Filter);
+        W.Run.Options.BaseFilter := Unbracket(W.BaseFilter);
+      end)
+    .When('it runs and the report is read', procedure(W: TJUnitReportWorld)
+      begin
+        W.ExecuteAndRead;
+      end)
+    .&Then('the block of the feature carries <Properties>', procedure(W: TJUnitReportWorld)
+      begin
+        Expect(PropertiesOf(W.Xml, 'It is filtered')).ToEqual(W.Properties);
+      end)
+    .Examples(
+      [['Filter', 'BaseFilter', 'Properties'],
+       ['[@unit]', '[]', 'filter=@unit'],
+       ['[]', '[~@slow]', 'filter=~@slow'],
+       ['[@unit]', '[~@slow]', 'filter=(~@slow) and (@unit)'],
+       ['[]', '[]', '(none)']]);
 
 end.

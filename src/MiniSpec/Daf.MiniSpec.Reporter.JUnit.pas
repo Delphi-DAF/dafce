@@ -182,11 +182,22 @@ begin
   Result := Result + HookCases(Feature.AfterHooks, Feature.Title, Counts);
 end;
 
-function TestSuite(const Name, Cases: string; const Counts: TCaseCounts; const TimeMs: Int64): string;
+// El filtro de la ejecución, como en el JSON. JUnit solo admite propiedades dentro de un testsuite,
+// así que cada bloque lo lleva; sin filtro no hay elemento properties.
+function FilterProperties(const Options: TMiniSpecOptions): string;
+begin
+  Result := '';
+  if not Options.CombinedFilter.IsEmpty then
+    Result := '    <properties>' + sLineBreak +
+      Format('      <property name="filter" value="%s"/>', [EscapeXml(Options.CombinedFilter)]) + sLineBreak +
+      '    </properties>' + sLineBreak;
+end;
+
+function TestSuite(const Name, Properties, Cases: string; const Counts: TCaseCounts; const TimeMs: Int64): string;
 begin
   Result := Format('  <testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="%d" time="%s">',
     [EscapeXml(Name), Counts.Tests, Counts.Failures, Counts.Skipped, TimeToXml(TimeMs)]) + sLineBreak +
-    Cases + '  </testsuite>' + sLineBreak;
+    Properties + Cases + '  </testsuite>' + sLineBreak;
 end;
 
 { TJUnitReporter }
@@ -216,6 +227,7 @@ var
   SB: TStringBuilder;
 begin
   var Total := Default(TCaseCounts);
+  var Properties := FilterProperties(Context.Options);
   var Blocks := '';
   // The hooks of the suite get a block of their own, which exists only when one of them failed.
   var SuiteName := Context.Suite.Title;
@@ -226,7 +238,7 @@ begin
     HookCases(Context.Suite.AfterHooks, SuiteName, SuiteCounts);
   if SuiteCounts.Tests > 0 then
   begin
-    Blocks := Blocks + TestSuite(SuiteName, SuiteCases, SuiteCounts, Context.Suite.RunInfo.ExecTimeMs);
+    Blocks := Blocks + TestSuite(SuiteName, Properties, SuiteCases, SuiteCounts, Context.Suite.RunInfo.ExecTimeMs);
     Total.Add(SuiteCounts);
   end;
   // A feature with no case listed is left out.
@@ -236,7 +248,7 @@ begin
     var Cases := FeatureCases(Context, Feature, Counts);
     if Counts.Tests > 0 then
     begin
-      Blocks := Blocks + TestSuite(Feature.Title, Cases, Counts, (Feature as ISpecItem).RunInfo.ExecTimeMs);
+      Blocks := Blocks + TestSuite(Feature.Title, Properties, Cases, Counts, (Feature as ISpecItem).RunInfo.ExecTimeMs);
       Total.Add(Counts);
     end;
   end;
