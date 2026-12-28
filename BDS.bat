@@ -2,9 +2,11 @@
 setlocal enableextensions enabledelayedexpansion
 
 set SELF_NAME=%~n0
-set SELF_VS=4.4.0
+set SELF_VS=5.1.0
 
 :: Análisis de argumentos
+:: ARG_PLATFORM only comes from --platform:; it is not inherited from the caller's environment
+set "ARG_PLATFORM="
 for %%A in (%*) do (
   set "arg=%%~A"
   set "firstChar=!arg:~0,1!"
@@ -27,6 +29,11 @@ for %%A in (%*) do (
   )
 )
 if not defined CMD set "CMD=start"
+:: .env and project.cmd are loaded later and may define CMD or ARG_PLATFORM: they are kept here
+:: under their own names and restored from this copy, not from the first positional parameter,
+:: which in "BDS --64" is the option and not the command
+set "_BDS_CMD=%CMD%"
+set "_BDS_ARG_PLATFORM=%ARG_PLATFORM%"
 
 set "PRJ_ROOT_KEY=USR_PRJ"
 :: Current dir without trailing backslash
@@ -45,6 +52,7 @@ if exist "%WORK_DIR%\.env" (
     if not "%%K"=="" if not "%%L"=="" set "%%K=%%L"
   )
 )
+set "CMD=%_BDS_CMD%"
 
 if /i (%CMD%)==(help)  goto :HELP
 if /i (%CMD%)==(init)  goto :INIT
@@ -127,7 +135,6 @@ set "BDS_APP_REG_KEY=App"
 if (%ARG_64%)==(true) (
 echo Using 64-bit IDE
 set "BDS_APP_REG_KEY=App x64"
-shift /1
 )
 
 
@@ -145,15 +152,27 @@ set BDS=!BDS:~0,-1!
 
 if ("%BDSApp%")==("") goto :ERR_IDE_VS_NOT_FOUND
 set "delphi_reg=HKCU\Software\%delphi_brand%\%PRJ_REG_KEY%\!IDE_VER!"
+:: --64 selects the 64-bit IDE and its rsvars64; the platform to build is resolved below
 if (%ARG_64%)==(true) (
   set "BDSbin=%BDS%\bin64"
   set "rsvars=%BDS%\bin64\rsvars64"
-  set "ARG_PLATFORM=Win64"
 ) else (
   set "BDSbin=%BDS%\bin"
   set "rsvars=%BDS%\bin\\rsvars"
-  set "ARG_PLATFORM=Win32"
 )
+:: Platform: --platform: > PRJ_PLATFORM (project.cmd or .env) > with --64, Win64x, or Win64 if the
+:: project does not declare Win64x > Win32.
+:: An ARG_PLATFORM= line in .env or in project.cmd does not count: the command line's is restored.
+set "ARG_PLATFORM=%_BDS_ARG_PLATFORM%"
+if not defined ARG_PLATFORM set "ARG_PLATFORM=%PRJ_PLATFORM%"
+if not defined ARG_PLATFORM if "%ARG_64%"=="true" call :DECLARED_PLATFORM
+if not defined ARG_PLATFORM if "%ARG_64%"=="true" set "ARG_PLATFORM=Win64"
+if not defined ARG_PLATFORM set "ARG_PLATFORM=Win32"
+if /i "%ARG_PLATFORM%"=="Win32"  set "ARG_PLATFORM=Win32"  & goto :platform_ok
+if /i "%ARG_PLATFORM%"=="Win64"  set "ARG_PLATFORM=Win64"  & goto :platform_ok
+if /i "%ARG_PLATFORM%"=="Win64x" set "ARG_PLATFORM=Win64x" & goto :platform_ok
+goto :ERR_PLATFORM
+:platform_ok
 :: clear aux variables
 set "delphi_brand="
 set "delphi_brand_base="
@@ -164,6 +183,17 @@ reg add "%delphi_reg%\Globals" /v "DefaultProjectsDirectory" /t REG_SZ /d "%PRJ_
 
 call "%rsvars%" > nul
 call "%WORK_DIR%\project.cmd" :on_start
+set "CMD=%_BDS_CMD%"
+
+:: Where the project compiles to, below PRJ_OUT_DIR: exec puts its bin on the PATH and autobuild
+:: measures its lib. It belongs to the project's option set, so project.cmd declares it:
+::   platform-config  out\<Platform>\<Config>\{bin,lib}   (default)
+::   platform         out\<Platform>\{bin,lib}
+if not defined PRJ_OUT_LAYOUT set "PRJ_OUT_LAYOUT=platform-config"
+if /i "%PRJ_OUT_LAYOUT%"=="platform-config" goto :layout_ok
+if /i "%PRJ_OUT_LAYOUT%"=="platform" goto :layout_ok
+goto :ERR_OUT_LAYOUT
+:layout_ok
 call :BANNER
 
 :: select command
@@ -185,6 +215,47 @@ exit /B 2
 echo ERROR: RAD Studio !IDE_VER! [PRJ_IDE=%PRJ_IDE%] is not installed - nothing was built
 call :LIST_INSTALLED
 exit /B 2
+
+:ERR_PLATFORM
+echo ERROR: invalid platform [%ARG_PLATFORM%] - nothing was built
+echo Use --platform: or PRJ_PLATFORM with Win32, Win64 or Win64x.
+exit /B 2
+
+:ERR_OUT_LAYOUT
+echo ERROR: invalid PRJ_OUT_LAYOUT [%PRJ_OUT_LAYOUT%] - nothing was built
+echo project.cmd sets it to platform-config ^(default^) or platform.
+exit /B 2
+
+:: Win64x if the project declares it, C++Builder or Delphi; in a group, all of its projects have to,
+:: so that they all go to the same platform. Otherwise it leaves ARG_PLATFORM undefined.
+:DECLARED_PLATFORM
+if not defined PRJ_BUILD_FILE exit /B 0
+if not exist "%PRJ_BUILD_FILE%" exit /B 0
+set "_projects="
+set "_without="
+for %%f in ("%PRJ_BUILD_FILE%") do (
+  if /i "%%~xf"==".groupproj" (
+    for /f tokens^=2^ delims^=^" %%p in ('findstr /i /c:"<Projects Include=" "%%~ff"') do (
+      set "_projects=1"
+      findstr /i /c:"<Platform value=\"Win64x\">True" "%%~dpf%%p" >nul 2>&1 || set "_without=1"
+    )
+  ) else (
+    set "_projects=1"
+    findstr /i /c:"<Platform value=\"Win64x\">True" "%%~ff" >nul || set "_without=1"
+  )
+)
+if defined _projects if not defined _without set "ARG_PLATFORM=Win64x"
+exit /B 0
+
+:: The project's bin or lib output for a platform and a configuration, as PRJ_OUT_LAYOUT
+:: declares it. Usage: call :OUT_DIR <var> <platform> <config> <bin|lib>
+:OUT_DIR
+if /i "%PRJ_OUT_LAYOUT%"=="platform" (
+  set "%~1=%PRJ_OUT_DIR%\%~2\%~4"
+) else (
+  set "%~1=%PRJ_OUT_DIR%\%~2\%~3\%~4"
+)
+exit /B 0
 
 :: The installed RAD Studio versions, each with the PRJ_IDE that selects it, and the two
 :: ways of selecting one. The mapping is the inverse of the one that turns PRJ_IDE into
@@ -221,6 +292,8 @@ echo :: mandatory project vars
 echo set "PRJ_IDE=D370"
 echo.
 echo :: custom project vars
+echo :: optional: set "PRJ_PLATFORM=Win64"       [Win32, Win64 or Win64x; see help build]
+echo :: optional: set "PRJ_OUT_LAYOUT=platform"  [platform-config by default]
 
 echo goto :eof
 echo.
@@ -293,9 +366,11 @@ for /f "usebackq delims=" %%i in (`findstr /r /c:"^::help>>" /c:"^::help<<" /c:"
 :help_done
 if "%~2"=="" (
 echo EXAMPLES:
-echo   %SELF_NAME% build --64 --config:Release
+echo   %SELF_NAME% build --config:Release
+echo   %SELF_NAME% build --platform:Win64 --config:Release
+echo   %SELF_NAME% make --64 --platform:Win64x --path:MyGroup.groupproj
 echo   %SELF_NAME% clean --config:Debug
-echo   %SELF_NAME% exec --path:out\Win64\test\bin\BeanMemoryTests.exe --64
+echo   %SELF_NAME% exec --path:out\Win64\Debug\bin\MyApp.exe
 echo   %SELF_NAME% help init
 )
 echo ---------------------------
@@ -330,6 +405,10 @@ echo    BDS variables
 echo ---------------------------
 SET BDS
 echo delphi_reg=%delphi_reg%
+echo.
+echo    resolved arguments
+echo ---------------------------
+SET ARG_
 exit /B 0
 
 :: Create installer using Inno Setup
@@ -344,7 +423,9 @@ exit /B 0
 :: CLEAN: Clean build artifacts
 ::       --path: <file>    Project file to clean (.cbproj or .groupproj)
 ::       --config: [Debug]|Release
-::       --64: Build for 64-bit platform
+::       --platform: Win32|Win64|Win64x  (default: PRJ_PLATFORM, else Win32; with
+::                             --64, Win64x, or Win64 if the project does not have it)
+::       --64: Use the 64-bit IDE and rsvars64
 ::       --output: <path>  Set output directory
 ::       --verbose: <level> MSBuild verbosity: quiet|minimal|normal|detailed|diagnostic (default: quiet)
 ::help<<
@@ -352,11 +433,6 @@ exit /B 0
 if (%ARG_CONFIG%)==() (
   set "ARG_CONFIG=Debug"
 ) 
-if (%ARG_64%)==(true) (
-  set "ARG_PLATFORM=Win64"
-) else  (
-  set "ARG_PLATFORM=Win32"
-)
 
 if (%ARG_OUTPUT%) neq () (
   set "PRJ_OUT_DIR=%ARG_OUTPUT%"
@@ -382,7 +458,9 @@ exit /B !_bds_rc!
 :: MAKE: Build project using MSBuild (incremental)
 ::       --path: <file>    Project file to build (.cbproj or .groupproj)
 ::       --config: [Debug]|Release
-::       --64: Build for 64-bit platform
+::       --platform: Win32|Win64|Win64x  (default: PRJ_PLATFORM, else Win32; with
+::                             --64, Win64x, or Win64 if the project does not have it)
+::       --64: Use the 64-bit IDE and rsvars64
 ::       --output: <path>  Set output directory
 ::       --verbose: <level> MSBuild verbosity: quiet|minimal|normal|detailed|diagnostic (default: quiet)
 ::help<<
@@ -390,11 +468,6 @@ exit /B !_bds_rc!
 if (%ARG_CONFIG%)==() (
   set "ARG_CONFIG=Debug"
 ) 
-if (%ARG_64%)==(true) (
-  set "ARG_PLATFORM=Win64"
-) else  (
-  set "ARG_PLATFORM=Win32"
-)
 
 if (%ARG_OUTPUT%) neq () (
   set "PRJ_OUT_DIR=%ARG_OUTPUT%"
@@ -420,7 +493,9 @@ exit /B !_bds_rc!
 :: BUILD: Build project with full rebuild
 ::        --path: <file>    Project file to build (.cbproj or .groupproj)
 ::        --config: [Debug]|Release
-::        --64: Build for 64-bit platform
+::        --platform: Win32|Win64|Win64x  (default: PRJ_PLATFORM, else Win32; with
+::                             --64, Win64x, or Win64 if the project does not have it)
+::        --64: Use the 64-bit IDE and rsvars64
 ::        --output: <path>  Set output directory
 ::        --verbose: <level> MSBuild verbosity: quiet|minimal|normal|detailed|diagnostic (default: quiet)
 ::help<<
@@ -428,11 +503,6 @@ exit /B !_bds_rc!
 if (%ARG_CONFIG%)==() (
   set "ARG_CONFIG=Debug"
 ) 
-if (%ARG_64%)==(true) (
-  set "ARG_PLATFORM=Win64"
-) else  (
-  set "ARG_PLATFORM=Win32"
-)
 
 if (%ARG_OUTPUT%) neq () (
   set "PRJ_OUT_DIR=%ARG_OUTPUT%"
@@ -458,6 +528,8 @@ exit /B !_bds_rc!
 :: EXEC: Execute an .exe or .bat with the full project environment active
 ::       (rsvars, project.cmd :on_start and .env already loaded)
 ::       --path: <file>  path to .exe or .bat to execute (relative to project root or absolute)
+::       --config: [Debug]|Release  the project bin put on the PATH, as PRJ_OUT_LAYOUT declares it
+::       --output: <path>  Set output directory
 ::help<<
 :EXEC
 if not defined ARG_path (
@@ -465,20 +537,24 @@ if not defined ARG_path (
   echo Usage: %SELF_NAME% exec --path:^<file^>
   exit /B 1
 )
+if defined ARG_OUTPUT for %%i in ("%ARG_OUTPUT%") do set "PRJ_OUT_DIR=%%~fi"
 set "_exec_target=%ARG_path%"
 if not exist "!_exec_target!" set "_exec_target=%PRJ_DIR%\!ARG_path!"
 if not exist "!_exec_target!" (
   echo ERROR: File not found: %ARG_path%
   exit /B 1
 )
-:: auto-detect platform from path (Win64/Win32) if not set by --64 flag
+:: auto-detect platform from path (Win64x/Win64/Win32); otherwise, the resolved platform
 set "_exec_platform=%ARG_PLATFORM%"
+echo !_exec_target! | findstr /i "\\Win64x\\" >nul && set "_exec_platform=Win64x"
 echo !_exec_target! | findstr /i "\\Win64\\" >nul && set "_exec_platform=Win64"
 echo !_exec_target! | findstr /i "\\Win32\\" >nul && set "_exec_platform=Win32"
 :: add project bin output to PATH so runtime DLLs/BPLs are found
 if (%ARG_CONFIG%)==() set "ARG_CONFIG=Debug"
-set "PATH=%PRJ_OUT_DIR%\%_exec_platform%\%ARG_CONFIG%\bin;%PATH%"
+call :OUT_DIR _exec_bin %_exec_platform% %ARG_CONFIG% bin
+set "PATH=%_exec_bin%;%PATH%"
 set "_exec_platform="
+set "_exec_bin="
 call "!_exec_target!"
 exit /B %ERRORLEVEL%
 
@@ -496,7 +572,9 @@ exit /B 0
 ::            Stops immediately if a real (non-ICE) compile error is found.
 ::       --path:     <file>    .groupproj file to process (required)
 ::       --config:   [Debug]|Release
-::       --64:                 Build for Win64 (default Win32)
+::       --platform: Win32|Win64|Win64x (default: PRJ_PLATFORM, else Win32; with
+::                             --64, Win64x, or Win64 if the project does not have it)
+::       --64:                 Use the 64-bit IDE and rsvars64
 ::       --jobs:     [1]|N     MSBuild parallelism (default 1, recommended to avoid ICE)
 ::       --maxretry: [15]      Max make retries per project on ICE
 ::       --step:     [1]       Start from this step number (skip earlier projects)
@@ -506,11 +584,6 @@ exit /B 0
 ::help<<
 :AUTOBUILD
 if (%ARG_CONFIG%)==() set "ARG_CONFIG=Debug"
-if (%ARG_64%)==(true) (
-  set "ARG_PLATFORM=Win64"
-) else (
-  set "ARG_PLATFORM=Win32"
-)
 set "MSB_VERBOSITY=minimal"
 if defined ARG_verbose set "MSB_VERBOSITY=%ARG_verbose%"
 set "AB_JOBS=1"
@@ -541,7 +614,8 @@ if exist "%AB_PROJ_LIST_FILE%" del "%AB_PROJ_LIST_FILE%"
 findstr /i "Projects Include=" "!AB_GROUPPROJ!" > "%AB_PROJ_LIST_FILE%"
 rem Post-filter: parse each line and emit only valid .cbproj relative paths
 set "AB_PROJ_CBPROJ_FILE=%TEMP%\_bds_autobuild_cb_%RANDOM%.tmp"
-if exist "%AB_PROJ_CBPROJ_FILE%" del "%AB_PROJ_CBPROJ_FILE%"
+rem Created empty, so a group without .cbproj reads as an empty list and not as a missing file
+type nul > "%AB_PROJ_CBPROJ_FILE%"
 for /f "usebackq tokens=*" %%L in ("%AB_PROJ_LIST_FILE%") do (
   set "_ab_line=%%L"
   set "_ab_line=!_ab_line:*Include=!"
@@ -555,6 +629,15 @@ del "%AB_PROJ_LIST_FILE%" 2>nul
 rem --- Count total projects by iterating the list file ---
 set "AB_TOTAL=0"
 for /f "usebackq tokens=*" %%F in ("%AB_PROJ_CBPROJ_FILE%") do set /a AB_TOTAL+=1
+
+rem autobuild only handles C++Builder projects. A group without any .cbproj built nothing,
+rem which is not a success: before this it ended with "AUTOBUILD COMPLETE - 0 projects OK".
+if !AB_TOTAL!==0 (
+  del "%AB_PROJ_CBPROJ_FILE%" 2>nul
+  echo AUTOBUILD ERROR: no .cbproj in !AB_GROUPPROJ! - nothing was built
+  echo autobuild only handles C++Builder projects; use "%SELF_NAME% build" for the others.
+  exit /B 2
+)
 
 echo.
 echo ==========================================
@@ -593,7 +676,10 @@ for /f "usebackq tokens=*" %%F in ("%AB_PROJ_CBPROJ_FILE%") do (
       if !ERRORLEVEL!==0 (
         echo  OK: !AB_TARGET! succeeded
       ) else (
-        findstr /i "INTERNAL COMPILER ERROR\|error in backend\|unable to execute command\|fatal error: error in backend" "!AB_LOG!" >nul 2>&1
+        rem /C: per phrase: without it findstr treats spaces as OR separators, so common
+        rem tokens (error, in, to, backend) match almost any MSBuild error and a real failure
+        rem is retried as an ICE. -1073741819 is 0xC0000005, the compiler crashing out of memory.
+        findstr /i /C:"INTERNAL COMPILER ERROR" /C:"error in backend" /C:"unable to execute command" /C:"-1073741819" "!AB_LOG!" >nul 2>&1
         if !ERRORLEVEL!==0 (
           echo  ICE detected - starting make-retry loop ...
           call :AB_RETRY_LOOP "!_ab_cbproj!" "!_ab_rel!"
@@ -632,7 +718,7 @@ set "_arl_proj=%~1"
 set "_arl_name=%~2"
 set "_arl_retry=0"
 set "_arl_log=%TEMP%\_bds_arl_%RANDOM%.log"
-set "_arl_libdir=%PRJ_OUT_DIR%\%ARG_PLATFORM%\%ARG_CONFIG%\lib"
+call :OUT_DIR _arl_libdir %ARG_PLATFORM% %ARG_CONFIG% lib
 
 :AB_RETRY_LOOP_NEXT
 rem Capture newest file in lib output dir before make (progress marker)
@@ -658,7 +744,7 @@ if !ERRORLEVEL!==0 (
 )
 
 rem Still failing - check if ICE
-findstr /i "INTERNAL COMPILER ERROR" "!_arl_log!" >nul 2>&1
+findstr /i /C:"INTERNAL COMPILER ERROR" /C:"-1073741819" "!_arl_log!" >nul 2>&1
 if !ERRORLEVEL! neq 0 (
   echo  REAL ERROR appeared during retry [!_arl_name!] - aborting
   more /E +0 "!_arl_log!" 2>nul
@@ -701,20 +787,29 @@ goto :AB_RETRY_LOOP_NEXT
 
 ::help>>
 :: ENV: Setup development environment
-::     --mode: [deve]|prod|test
+::     --mode: [deve]|stag|prod|test
 ::help<<
 :ENV
 if (%ARG_MODE%)==() (
   set "ARG_MODE=deve"
 ) 
 
+rem The mode is the folder under src\runenv; the environment takes the full name, because DAF does
+rem not translate the abbreviations. Set here: inside the block below, %%VAR%% is expanded when the
+rem whole block is read.
+set "ENV_NAME=%ARG_MODE%"
+if /i "%ARG_MODE%"=="deve" set "ENV_NAME=Development"
+if /i "%ARG_MODE%"=="stag" set "ENV_NAME=Staging"
+if /i "%ARG_MODE%"=="prod" set "ENV_NAME=Production"
+if /i "%ARG_MODE%"=="test" set "ENV_NAME=Testing"
+
 set /p CONFIRM=setup env to "%ARG_MODE%" in "%PRJ_OUT_DIR%" (y/n)?: 
 if /i "%CONFIRM%"=="y" (
   rmdir /s /q "%PRJ_OUT_DIR%"
   robocopy "%PRJ_DIR%\src\runenv\_shared" "%PRJ_OUT_DIR%" /E /NJH /NJS /NFL /NP /NDL
   robocopy "%PRJ_DIR%\src\runenv\%ARG_MODE%" "%PRJ_OUT_DIR%" /E /NJH /NJS /NFL /NP /NDL
-  set "DAF_ENVIRONMENT=%ARG_MODE%"
-  echo environment established to %ARG_MODE%
+  set "DAF_ENVIRONMENT=%ENV_NAME%"
+  echo environment established to %ARG_MODE%: DAF_ENVIRONMENT=%ENV_NAME%
 ) else (
   echo canceled
 )

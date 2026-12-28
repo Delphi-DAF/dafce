@@ -125,7 +125,7 @@ set "_flag="
 if /i "%_p%"=="Win64" set "_flag=--64"
 echo.
 echo ---- %_p%  %_c%  %_name%  (%_proj%) ----
-call "%SELF_DIR%\BDS.bat" make --project:%_proj% --config:%_c% %_flag%
+call "%SELF_DIR%\BDS.bat" make --project:%_proj% --config:%_c% --platform:%_p% %_flag%
 if !ERRORLEVEL! neq 0 (
   set "FAILED=!FAILED! [%_p%/%_c%/%_name%]"
   exit /B 1

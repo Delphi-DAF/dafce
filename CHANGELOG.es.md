@@ -14,11 +14,14 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 - **MiniSpec**: el informe JSON lleva el filtro de la ejecución en `filter`, el `base-filter` y el `-f` combinados, y el JUnit lo lleva como propiedad de cada bloque. Una herramienta que añada su propia clave `filter` a la raíz del JSON escribe ahora una segunda
 - **MiniSpec**: el informe JSON dice cuándo empezó la ejecución, en `timestamp`, junto a `completedAt`; el JUnit lleva en cada bloque `timestamp`, con el inicio de la ejecución o de su feature, y `hostname`, la máquina que lo ejecutó
+- **BDS.bat**: `--platform:Win32|Win64|Win64x`, o `PRJ_PLATFORM` en `project.cmd` o `.env`, elige la plataforma que se compila; manda la opción
+- **BDS.bat**: `PRJ_OUT_LAYOUT=platform` en `project.cmd`, para proyectos que compilan en `out\<Plataforma>\bin`, sin carpeta por configuración; `exec` y `autobuild` lo siguen
 
 ### Changed
 
 - **MiniSpec**: un argumento que la ejecución no conoce es un error: se para con `Error: Unknown option: --x` y código de salida 1. Se ignoraba, y una opción mal escrita o un filtro sin su `-f` ejecutaban la suite entera; un script que pase una opción que MiniSpec no tiene ahora falla
 - **MiniSpec**: `filter` en `MiniSpec.ini` es un error: la ejecución se para con `Error:` y código de salida 1, y dice que lo borres o que lo escribas como `base-filter`. El filtro de una ejecución sale solo de `-f`. Antes de la 2.2.0 la primera ejecución guardaba ahí su `-f`, que seguía aplicándose a todas las ejecuciones sin `-f`; un `MiniSpec.ini` que todavía lo tenga ahora falla
+- **BDS.bat**: `--64` compila Win64x cuando el proyecto declara esa plataforma (en un grupo, cuando la declaran todos sus proyectos), y Win64 cuando no; compilaba siempre Win64. `--64 --platform:Win64` sigue compilando Win64
 
 ### Deprecated
 
@@ -34,6 +37,9 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 - **MiniSpec**: los informes `json` y `junit` crean la carpeta de su fichero `output`, como ya hacía `gherkin`; paraban la ejecución con `The specified path was not found`
 - **MiniSpec**: un reporter desconocido, o un informe que no se puede escribir, acaba la ejecución con `Error:` y su motivo, y código de salida 1; el proceso moría con una excepción sin tratar y dejaba memoria sin liberar
 - **MiniSpec**: el banner da la versión de la release; decía `MiniSpec v1.3.0`
+- **BDS.bat**: `env` pone en `DAF_ENVIRONMENT` el nombre completo del entorno, `Development`, `Staging`, `Production` o `Testing`; ponía `deve`, `stag`, `prod` o `test`, que DAF 2 no reconoce
+- **BDS.bat**: `autobuild` sale con código 2 cuando el grupo no tiene ningún proyecto de C++Builder; acababa en `AUTOBUILD COMPLETE` y código 0 sin haber compilado nada
+- **BDS.bat**: `autobuild` solo reintenta cuando falla el propio compilador; reintentaba también los errores de compilación corrientes
 
 ## [2.2.0] - 2026-12-03
 

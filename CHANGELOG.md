@@ -14,11 +14,14 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 - **MiniSpec**: the JSON report carries the filter of the run in `filter`, the `base-filter` and the `-f` combined, and the JUnit report carries it as a property of each block. A tool that adds its own `filter` key to the root of the JSON now writes a second one
 - **MiniSpec**: the JSON report says when the run started, in `timestamp`, next to `completedAt`; the JUnit report carries in each block `timestamp`, with the start of the run or of its feature, and `hostname`, the machine that ran it
+- **BDS.bat**: `--platform:Win32|Win64|Win64x`, or `PRJ_PLATFORM` in `project.cmd` or `.env`, selects the platform to build; the option wins
+- **BDS.bat**: `PRJ_OUT_LAYOUT=platform` in `project.cmd`, for projects that build to `out\<Platform>\bin`, without a folder per configuration; `exec` and `autobuild` follow it
 
 ### Changed
 
 - **MiniSpec**: an argument the run does not know is an error: the run stops with `Error: Unknown option: --x` and exit code 1. It was ignored, so a mistyped option or a filter without its `-f` ran the whole suite; a script that passes an option MiniSpec does not have now fails
 - **MiniSpec**: `filter` in `MiniSpec.ini` is an error: the run stops with `Error:` and exit code 1, and says to delete it or to write it as `base-filter`. The filter of a run comes only from `-f`. Before 2.2.0 the first run saved its `-f` there, and it kept applying to every run without `-f`; a `MiniSpec.ini` that still has it now fails
+- **BDS.bat**: `--64` builds Win64x when the project declares that platform (for a group, when all its projects do), and Win64 when it does not; it always built Win64. `--64 --platform:Win64` still builds Win64
 
 ### Deprecated
 
@@ -34,6 +37,9 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - **MiniSpec**: the `json` and `junit` reports create the folder of their `output` file, as `gherkin` already did; they stopped the run with `The specified path was not found`
 - **MiniSpec**: an unknown reporter name, or a report that cannot be written, ends the run with `Error:` and its reason, and exit code 1; the process died with an unhandled exception and leaked memory
 - **MiniSpec**: the banner gives the version of the release; it said `MiniSpec v1.3.0`
+- **BDS.bat**: `env` sets `DAF_ENVIRONMENT` to the full name of the environment, `Development`, `Staging`, `Production` or `Testing`; it set `deve`, `stag`, `prod` or `test`, which DAF 2 does not recognise
+- **BDS.bat**: `autobuild` exits with code 2 when the group has no C++Builder project; it ended in `AUTOBUILD COMPLETE` with code 0, having built nothing
+- **BDS.bat**: `autobuild` retries only when the compiler itself crashes; it also retried ordinary compilation errors
 
 ## [2.2.0] - 2026-12-03
 
