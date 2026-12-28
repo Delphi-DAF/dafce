@@ -10,6 +10,8 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
 ### Added
 
 - **MiniSpec**: el informe JSON lleva el filtro de la ejecución en `filter`, el `base-filter` y el `-f` combinados, y el JUnit lo lleva como propiedad de cada bloque. Una herramienta que añada su propia clave `filter` a la raíz del JSON escribe ahora una segunda
@@ -499,7 +501,8 @@ Los cambios que rompen una aplicación, al compilar o en ejecución, están reco
 - Framework de tests BDD MiniSpec
 - Proyectos de ejemplo: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0

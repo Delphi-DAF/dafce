@@ -10,6 +10,8 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
 ### Added
 
 - **MiniSpec**: the JSON report carries the filter of the run in `filter`, the `base-filter` and the `-f` combined, and the JUnit report carries it as a property of each block. A tool that adds its own `filter` key to the root of the JSON now writes a second one
@@ -500,7 +502,8 @@ example diff in `MIGRATION-2.0.md` (`MIGRATION-2.0.es.md` in Spanish).
 - MiniSpec BDD testing framework
 - Sample projects: Calculator, Config, Console, HostedService, Mastermind, MediatR, Ping
 
-[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Delphi-DAF/dafce/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Delphi-DAF/dafce/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Delphi-DAF/dafce/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Delphi-DAF/dafce/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Delphi-DAF/dafce/compare/v1.6.0...v2.0.0
