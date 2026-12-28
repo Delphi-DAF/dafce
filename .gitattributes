@@ -24,6 +24,7 @@ C++ files
 *.cfg        text eol=crlf
 *.dof        text eol=crlf
 *.groupproj  text eol=crlf
+*.targets    text eol=crlf
 *.bdsgroup   text eol=crlf
 *.dfm        text eol=crlf
 *.fmx        text eol=crlf

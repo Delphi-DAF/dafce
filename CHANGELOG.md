@@ -16,6 +16,7 @@ and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 - **MiniSpec**: the JSON report says when the run started, in `timestamp`, next to `completedAt`; the JUnit report carries in each block `timestamp`, with the start of the run or of its feature, and `hostname`, the machine that ran it
 - **BDS.bat**: `--platform:Win32|Win64|Win64x`, or `PRJ_PLATFORM` in `project.cmd` or `.env`, selects the platform to build; the option wins
 - **BDS.bat**: `PRJ_OUT_LAYOUT=platform` in `project.cmd`, for projects that build to `out\<Platform>\bin`, without a folder per configuration; `exec` and `autobuild` follow it
+- **BDS.bat**: `turbo` builds all the C++Builder projects of a repository for Win64x at once, with one shared precompiled header and several sources per compilation; `turbo --init` prepares the repository. See [BDS-TURBO.md](BDS-TURBO.md)
 
 ### Changed
 

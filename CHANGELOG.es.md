@@ -16,6 +16,7 @@ con [Semantic Versioning](https://semver.org/spec/v2.0.0.html) y los commits sig
 - **MiniSpec**: el informe JSON dice cuándo empezó la ejecución, en `timestamp`, junto a `completedAt`; el JUnit lleva en cada bloque `timestamp`, con el inicio de la ejecución o de su feature, y `hostname`, la máquina que lo ejecutó
 - **BDS.bat**: `--platform:Win32|Win64|Win64x`, o `PRJ_PLATFORM` en `project.cmd` o `.env`, elige la plataforma que se compila; manda la opción
 - **BDS.bat**: `PRJ_OUT_LAYOUT=platform` en `project.cmd`, para proyectos que compilan en `out\<Plataforma>\bin`, sin carpeta por configuración; `exec` y `autobuild` lo siguen
+- **BDS.bat**: `turbo` compila a la vez todos los proyectos de C++Builder de un repositorio para Win64x, con una cabecera precompilada común y varios fuentes por compilación; `turbo --init` prepara el repositorio. Ver [BDS-TURBO.md](BDS-TURBO.md)
 
 ### Changed
 

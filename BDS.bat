@@ -2,7 +2,7 @@
 setlocal enableextensions enabledelayedexpansion
 
 set SELF_NAME=%~n0
-set SELF_VS=5.1.0
+set SELF_VS=5.3.0
 
 :: Análisis de argumentos
 :: ARG_PLATFORM only comes from --platform:; it is not inherited from the caller's environment
@@ -160,10 +160,13 @@ if (%ARG_64%)==(true) (
   set "BDSbin=%BDS%\bin"
   set "rsvars=%BDS%\bin\\rsvars"
 )
+:: turbo builds with the 64-bit tools even when the 64-bit IDE is not installed
+if /i "%_BDS_CMD%"=="turbo" if exist "%BDS%\bin64\rsvars64.bat" set "rsvars=%BDS%\bin64\rsvars64"
 :: Platform: --platform: > PRJ_PLATFORM (project.cmd or .env) > with --64, Win64x, or Win64 if the
-:: project does not declare Win64x > Win32.
+:: project does not declare Win64x > Win32. turbo only takes Win64x and ignores PRJ_PLATFORM.
 :: An ARG_PLATFORM= line in .env or in project.cmd does not count: the command line's is restored.
 set "ARG_PLATFORM=%_BDS_ARG_PLATFORM%"
+if not defined ARG_PLATFORM if /i "%_BDS_CMD%"=="turbo" set "ARG_PLATFORM=Win64x"
 if not defined ARG_PLATFORM set "ARG_PLATFORM=%PRJ_PLATFORM%"
 if not defined ARG_PLATFORM if "%ARG_64%"=="true" call :DECLARED_PLATFORM
 if not defined ARG_PLATFORM if "%ARG_64%"=="true" set "ARG_PLATFORM=Win64"
@@ -294,6 +297,7 @@ echo.
 echo :: custom project vars
 echo :: optional: set "PRJ_PLATFORM=Win64"       [Win32, Win64 or Win64x; see help build]
 echo :: optional: set "PRJ_OUT_LAYOUT=platform"  [platform-config by default]
+echo :: optional: set "PRJ_TURBO_FILE=my.turbo.proj"  [the only *.turbo.proj of the folder by default]
 
 echo goto :eof
 echo.
@@ -522,6 +526,73 @@ call "%rsvars%" > nul
 call msbuild "%PRJ_BUILD_FILE%" /t:Build /verbosity:%MSB_VERBOSITY% /p:Platform=%ARG_PLATFORM% /p:Config=%ARG_CONFIG% /m:1
 set "_bds_rc=!ERRORLEVEL!"
 if !_bds_rc!==0 (echo Build succeeded: %ARG_PLATFORM% %ARG_CONFIG%) else (echo Build FAILED: %ARG_PLATFORM% %ARG_CONFIG% ^(msbuild rc=!_bds_rc!^))
+exit /B !_bds_rc!
+
+::help>>
+:: TURBO: Fast build of all the C++Builder projects of the repository
+::        One shared precompiled header, sources compiled in groups and all projects at once.
+::        Incremental by default: only rebuilds what changed. It needs a *.turbo.proj file in the
+::        root folder, which --init creates; see bds.turbo.targets for what it can define.
+::        It always builds Win64x with the 64-bit tools: neither --platform: nor --64 is needed.
+::       --init                Create the .turbo.proj file and a draft of the precompiled header,
+::                             from every .groupproj or only from the one of --path:
+::       --list                Show the projects and their link order, without building
+::       --path: <project>     Build only this project: its name or its .cbproj file. The projects it
+::                             uses must be already built
+::       --rebuild             Rebuild from scratch
+::       --config: [Debug]|Release
+::       --output: <path>      Set output directory (default: with PRJ_OUT_LAYOUT=platform, Release goes to
+::                             out\Release, so that it does not overwrite Debug)
+::       --jobs: <n>           Projects compiled at once, two compilers each (default: processors / 2)
+::       --verbose: <level>    MSBuild verbosity: quiet|minimal|normal|detailed|diagnostic (default: quiet)
+::help<<
+:TURBO
+if not defined ARG_CONFIG set "ARG_CONFIG=Debug"
+if not exist "%BDSbin%" (
+  echo ERROR: RAD Studio bin not found [!BDSbin!] - nothing was built
+  exit /B 2
+)
+set "TurboOnly="
+if defined ARG_path for %%f in ("%ARG_path%") do if "%%~xf"=="" (set "TurboOnly=%ARG_path%") else set "TurboOnly=%PRJ_BUILD_FILE%"
+if /i "%ARG_INIT%"=="true" (
+  call msbuild "%WORK_DIR%\bds.turbo.targets" /t:Init /nologo /verbosity:minimal
+  exit /B !ERRORLEVEL!
+)
+if not defined PRJ_TURBO_FILE for %%f in ("%PRJ_DIR%\*.turbo.proj") do (
+  if defined PRJ_TURBO_FILE (
+    echo ERROR: there are several *.turbo.proj files; set PRJ_TURBO_FILE in project.cmd - nothing was built
+    exit /B 2
+  )
+  set "PRJ_TURBO_FILE=%%~f"
+)
+if not defined PRJ_TURBO_FILE (
+  echo ERROR: there is no *.turbo.proj file in %PRJ_DIR% - nothing was built
+  echo Create it with: %SELF_NAME% turbo --init
+  exit /B 2
+)
+set "_turbo_file=%PRJ_TURBO_FILE%"
+if not exist "!_turbo_file!" set "_turbo_file=%PRJ_DIR%\%PRJ_TURBO_FILE%"
+if not exist "!_turbo_file!" (
+  echo ERROR: PRJ_TURBO_FILE not found [!PRJ_TURBO_FILE!] - nothing was built
+  exit /B 2
+)
+if /i "%PRJ_OUT_LAYOUT%"=="platform" if /i "%ARG_CONFIG%"=="Release" set "PRJ_OUT_DIR=%PRJ_OUT_DIR%\Release"
+if defined ARG_OUTPUT for %%i in ("%ARG_OUTPUT%") do set "PRJ_OUT_DIR=%%~fi"
+if not defined ARG_JOBS set /a "ARG_JOBS=(NUMBER_OF_PROCESSORS + 1) / 2"
+set "MSB_VERBOSITY=quiet"
+if defined ARG_verbose set "MSB_VERBOSITY=%ARG_verbose%"
+set "_turbo_target=Make"
+if /i "%ARG_REBUILD%"=="true" set "_turbo_target=Build"
+if /i "%ARG_LIST%"=="true" (
+  call msbuild "!_turbo_file!" /t:List /nologo /verbosity:minimal /p:Platform=%ARG_PLATFORM%
+  exit /B !ERRORLEVEL!
+)
+mkdir "%PRJ_OUT_DIR%" 2>nul
+set "TurboErrors=%PRJ_OUT_DIR%\turbo.errors.log"
+call msbuild "!_turbo_file!" /t:%_turbo_target% /m:%ARG_JOBS% /nodeReuse:false /nologo /verbosity:%MSB_VERBOSITY% /p:Platform=%ARG_PLATFORM% /p:Config=%ARG_CONFIG% "/flp:LogFile=%TurboErrors%;ErrorsOnly;Encoding=UTF-8"
+set "_bds_rc=!ERRORLEVEL!"
+if not !_bds_rc!==0 call msbuild "!_turbo_file!" /t:Explain /nologo /verbosity:minimal /p:Platform=%ARG_PLATFORM% /p:Config=%ARG_CONFIG%
+if !_bds_rc!==0 (echo Turbo succeeded: %ARG_PLATFORM% %ARG_CONFIG%) else (echo Turbo FAILED: %ARG_PLATFORM% %ARG_CONFIG% ^(msbuild rc=!_bds_rc!^))
 exit /B !_bds_rc!
 
 ::help>>

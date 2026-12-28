@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BDS turbo, what applies to each project (see bds.turbo.targets). MSBuild imports it into every .cbproj
+  through the GlobalOptionFile property, so neither the projects nor the IDE change.
+
+  - One precompiled header for all the projects, the one TurboPCH names.
+  - The .cpp files of each project compile together, through a generated file that includes them.
+  - Objects go to out\<Platform>\turbo\<Config>\<project>, apart from those of the IDE and from those of
+    another project that has a source with the same name.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="TurboUnify" TaskFactory="CodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true"/>
+      <Folder ParameterType="System.String" Required="true"/>
+      <Root ParameterType="System.String" Required="true"/>
+      <Vendor ParameterType="System.String" Required="true"/>
+      <PCHOutput ParameterType="System.String" Required="true"/>
+      <TurboProject ParameterType="System.String" Required="true"/>
+      <Separate ParameterType="System.String"/>
+      <MaxBytes ParameterType="System.Int32" Required="true"/>
+      <MaxFiles ParameterType="System.Int32" Required="true"/>
+      <Unified ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+      <Groups ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Core"/>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.IO"/>
+      <Using Namespace="System.Text"/>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Forms stay on their own: #pragma resource "*.dfm" takes the name of the file being
+        // compiled.
+        var standsAlone = new Regex(@"^[ \t]*#[ \t]*pragma[ \t]+resource", RegexOptions.Multiline);
+        var separate = new HashSet<string>((Separate ?? "").Split(';'), StringComparer.OrdinalIgnoreCase);
+        var unified = new List<ITaskItem>();
+        var groups = new List<List<string>>();
+        long bytes = 0;
+        foreach (var f in Sources) {
+          string path = f.GetMetadata("FullPath");
+          if (!path.EndsWith(".cpp", StringComparison.OrdinalIgnoreCase)) continue;
+          if (separate.Contains(Path.GetFileName(path))) continue;
+          if (standsAlone.IsMatch(File.ReadAllText(path, Encoding.GetEncoding(28591)))) continue;
+          long n = new FileInfo(path).Length;
+          if (groups.Count == 0 || bytes + n > MaxBytes || groups[groups.Count - 1].Count >= MaxFiles) {
+            groups.Add(new List<string>());
+            bytes = 0;
+          }
+          groups[groups.Count - 1].Add(path);
+          bytes += n;
+          unified.Add(f);
+        }
+        // A file-level static or const repeated among the sources of a unit is renamed in each of them.
+        var local = new Regex(@"^(?:[ \t]*static|const)\b[^\n;(){}=]*?\b(\w+)[ \t]*(?:\[[^\]\n]*\][ \t]*)*\r?(?=[=;\n])", RegexOptions.Multiline);
+        Directory.CreateDirectory(Folder);
+        var output = new List<ITaskItem>();
+        for (int i = 0; i < groups.Count; i++) {
+          string path = Path.Combine(Folder, String.Format("{0}_{1:00}.cpp", TurboProject, i));
+          var text = new StringBuilder();
+          var times = new Dictionary<string, int>();
+          var locals = new List<HashSet<string>>();
+          foreach (var r in groups[i]) {
+            var names = new HashSet<string>();
+            foreach (Match m in local.Matches(File.ReadAllText(r, Encoding.GetEncoding(28591)))) names.Add(m.Groups[1].Value);
+            foreach (var n in names) times[n] = (times.ContainsKey(n) ? times[n] : 0) + 1;
+            locals.Add(names);
+          }
+          for (int j = 0; j < groups[i].Count; j++) {
+            var repeated = locals[j].Where(n => times[n] > 1).OrderBy(n => n).ToList();
+            foreach (var n in repeated) text.AppendFormat("#define {0} {0}_{1}\r\n", n, j);
+            text.Append("#include \"").Append(groups[i][j]).Append("\"\r\n");
+            foreach (var n in repeated) text.AppendFormat("#undef {0}\r\n", n);
+          }
+          // Written only when it changes: its date decides whether to recompile.
+          if (!File.Exists(path) || File.ReadAllText(path) != text.ToString()) File.WriteAllText(path, text.ToString());
+          output.Add(new TaskItem(path));
+        }
+        // RAD Studio only checks the date of the .cpp it compiles, not of what it
+        // includes. This reads the dependencies the compiler left (.d) and deletes the object that
+        // has gone stale, so that it is compiled again. The precompiled header covers third-party code.
+        var stamps = new Dictionary<string, Dictionary<string, DateTime>>(StringComparer.OrdinalIgnoreCase);
+        Func<string, DateTime> stamp = r => {
+          string dir = Path.GetDirectoryName(r);
+          Dictionary<string, DateTime> d;
+          if (!stamps.TryGetValue(dir, out d)) {
+            d = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            if (Directory.Exists(dir)) foreach (var x in new DirectoryInfo(dir).GetFiles()) d[x.Name] = x.LastWriteTimeUtc;
+            stamps[dir] = d;
+          }
+          DateTime t;
+          return d.TryGetValue(Path.GetFileName(r), out t) ? t : DateTime.MaxValue;   // missing: recompile
+        };
+        string root = Path.GetFullPath(Root).TrimEnd('\\') + "\\";
+        string vendor = Path.GetFullPath(Vendor).TrimEnd('\\') + "\\";
+        var loose = Sources.Except(unified).Select(f => f.GetMetadata("FullPath"));
+        foreach (var source in output.Select(g => g.ItemSpec).Concat(loose)) {
+          string obj = Path.Combine(Folder, Path.GetFileNameWithoutExtension(source) + ".o");
+          string dep = Path.ChangeExtension(obj, ".d");
+          if (!File.Exists(obj)) continue;
+          string reason = null;
+          if (!File.Exists(dep)) reason = "it has no .d";
+          else {
+            DateTime t = File.GetLastWriteTimeUtc(obj);
+            string text = Regex.Replace(File.ReadAllText(dep), @"\\\r?\n", " ").Replace("\\ ", "\0");
+            var paths = text.Substring(text.IndexOf(": ") + 1).Split(new[] {' ', '\r', '\n', '\t'}, StringSplitOptions.RemoveEmptyEntries)
+              .Select(r => r.Replace('\0', ' '))
+              .Where(r => r.StartsWith(root, StringComparison.OrdinalIgnoreCase) && !r.StartsWith(vendor, StringComparison.OrdinalIgnoreCase));
+            string dfm = Path.ChangeExtension(source, ".dfm");
+            if (File.Exists(dfm)) paths = paths.Concat(new[] { dfm });
+            reason = paths.Concat(new[] { PCHOutput }).FirstOrDefault(r => stamp(Path.GetFullPath(r)) > t);
+          }
+          if (reason != null) {
+            Log.LogMessage(MessageImportance.High, "  turbo: {0} is recompiled because of {1}", Path.GetFileName(obj), reason.Replace(root, ""));
+            File.Delete(obj);
+          }
+        }
+        Unified = unified.ToArray();
+        Groups = output.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- For a package with ILINK_GenerateLibFile, RAD Studio also builds the static library, without the
+       dynamic RTL. The precompiled header does not fit there: that second pass goes without turbo. -->
+  <PropertyGroup>
+    <_Turbo Condition="'$(_DoingStaticPackageBuild)'!='true'">true</_Turbo>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_Turbo)'=='true'">
+    <TurboMaxBytes Condition="'$(TurboMaxBytes)'==''">450000</TurboMaxBytes>
+    <TurboMaxFiles Condition="'$(TurboMaxFiles)'==''">40</TurboMaxFiles>
+    <_TurboRoot>$(PRJ_OUT_DIR)\$(Platform)\turbo\$(Config)\</_TurboRoot>
+    <TurboDir>$(_TurboRoot)</TurboDir>
+    <TurboDir Condition="'$(TurboBuildsPCH)'!='true'">$(_TurboRoot)$(MSBuildProjectName)\</TurboDir>
+    <TurboPCHOutput>$(_TurboRoot)$([System.IO.Path]::GetFileNameWithoutExtension('$(TurboPCH)')).pch</TurboPCHOutput>
+    <BCC_OutputDir>$(TurboDir)</BCC_OutputDir>
+    <RunBCCOutOfProcess>true</RunBCCOutOfProcess>
+    <BCC_PCHUsage>GenerateAndUse</BCC_PCHUsage>
+    <BCC_UserSuppliedOptions>-fpch-instantiate-templates -Wno-nonportable-include-path $(BCC_UserSuppliedOptions)</BCC_UserSuppliedOptions>
+  </PropertyGroup>
+
+  <!-- bds.turbo.targets builds the precompiled header before anything else, and the projects only use it. -->
+  <ItemGroup>
+    <PCHCompile Include="$(TurboPCH)" Condition="'$(TurboBuildsPCH)'=='true'"/>
+  </ItemGroup>
+  <PropertyGroup Condition="'$(TurboBuildsPCH)'=='true'">
+    <BCC_PCHName_Clang>$(TurboPCH)</BCC_PCHName_Clang>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_Turbo)'=='true' And '$(TurboBuildsPCH)'!='true'">
+    <BCC_PCHName_Clang>$(TurboPCHOutput)</BCC_PCHName_Clang>
+    <BCC_EnableBatchCompilation>true</BCC_EnableBatchCompilation>
+  </PropertyGroup>
+
+  <!-- The precompiled header brings the #pragma link of its headers to every project, also to those that do
+       not link the package that resolves them. A .bpl declares its own as PackageImport. -->
+  <PropertyGroup Condition="'$(_Turbo)'=='true' And '$(TurboPackages)'!=''">
+    <LinkPackageImports>$(LinkPackageImports);$(TurboPackages)</LinkPackageImports>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_Turbo)'=='true' And '$(ProjectType)'=='CppPackage'">
+    <PackageImport Include="$(TurboPackages)" Exclude="@(PackageImport)"/>
+  </ItemGroup>
+
+  <Target Name="_TurboUnify" AfterTargets="_ExcludeFilesFromBuild" Condition="'$(_Turbo)'=='true' And '$(FileToCompile)'==''">
+    <TurboUnify Sources="@(CppCompile)" Folder="$(TurboDir)" Root="$(PRJ_DIR)" Vendor="$(PRJ_VENDOR_DIR)" PCHOutput="$(TurboPCHOutput)" TurboProject="$(MSBuildProjectName)" Separate="$(TurboSeparate)"
+                 MaxBytes="$(TurboMaxBytes)" MaxFiles="$(TurboMaxFiles)">
+      <Output TaskParameter="Unified" ItemName="_TurboUnified"/>
+      <Output TaskParameter="Groups" ItemName="_TurboUnits"/>
+    </TurboUnify>
+    <ItemGroup>
+      <PCHCompile Remove="@(PCHCompile)"/>
+      <CppCompile Remove="@(_TurboUnified)"/>
+      <CppCompile Include="@(_TurboUnits)"/>
+    </ItemGroup>
+  </Target>
+
+  <!-- The compiler only takes a precompiled header of the same kind as what it compiles: DLL, package,
+       console or windows. Only these macros differ between those modes, so the precompiled header and all
+       the projects compile as DLL, and each project restores the ones of its kind. Linking does not change. -->
+  <Target Name="_TurboMode" AfterTargets="_ExcludeFilesFromBuild" Condition="'$(_Turbo)'=='true' And ('$(BCC_GenerateDLL)'!='true' Or '$(BCC_GeneratePackage)'=='true')">
+    <PropertyGroup>
+      <BCC_UserSuppliedOptions>$(BCC_UserSuppliedOptions) -U __DLL__</BCC_UserSuppliedOptions>
+      <BCC_UserSuppliedOptions Condition="'$(BCC_GenerateConsoleApp)'=='true'">$(BCC_UserSuppliedOptions) -D __CONSOLE__=1</BCC_UserSuppliedOptions>
+      <BCC_UserSuppliedOptions Condition="'$(BCC_GeneratePackage)'=='true'">$(BCC_UserSuppliedOptions) -D __BORPACKAGE__=1 -D _RTLDLL=1</BCC_UserSuppliedOptions>
+    </PropertyGroup>
+    <PropertyGroup>
+      <BCC_GenerateConsoleApp>false</BCC_GenerateConsoleApp>
+      <BCC_GenerateWindowsApp>false</BCC_GenerateWindowsApp>
+      <BCC_GeneratePackage>false</BCC_GeneratePackage>
+      <BCC_GenerateDLL>true</BCC_GenerateDLL>
+    </PropertyGroup>
+  </Target>
+
+  <!-- With several files, the compiler writes a .d for each; with a single one it writes none unless it
+       is told where. -->
+  <Target Name="_TurboSingle" AfterTargets="_CLANGCppResolveBatches" Condition="'$(_Turbo)'=='true' And '@(CLANG_CppBatchFiles->Count())'=='1'">
+    <PropertyGroup>
+      <CLANG_DependencyFile>$(TurboDir)@(CLANG_CppBatchFiles->'%(Filename)').d</CLANG_DependencyFile>
+      <CLANG_DependencyFileTarget>$(TurboDir)@(CLANG_CppBatchFiles->'%(Filename)').o</CLANG_DependencyFileTarget>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Compiles without linking: bds.turbo.targets runs it on all the projects at once. -->
+  <Target Name="TurboCompile" DependsOnTargets="_CheckPlatformVariable;_MakePreReq;_ResolveOutput;CreateDirectories;_TurboWipe;MakeObjs"/>
+
+  <!-- From scratch, the .lib files go first: if the plan misses that a project uses another, linking fails
+       instead of using the .lib of an earlier build. -->
+  <Target Name="_TurboWipe" DependsOnTargets="CleanLinkOutput" Condition="'$(ForceRebuild)'=='true'"/>
+</Project>

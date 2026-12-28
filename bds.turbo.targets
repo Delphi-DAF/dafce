@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  BDS turbo: builds all the C++Builder projects of a repository. Nothing in it belongs to any of them:
+  their .turbo.proj file, which BDS turbo creates with the init option, imports it at the end and
+  defines:
+
+    TurboPCH            the shared precompiled header, with third-party headers only
+    TurboGroup          (items) the .groupproj files to build
+    TurboProject        (items, optional) single .cbproj files that belong to no TurboGroup
+    TurboExclude        (items, optional) projects of a TurboGroup that are not built
+    TurboPCHProject     (optional) the .cbproj whose options build the precompiled header; the first
+                        one to link by default
+    TurboPCHWatch       (items, optional) other headers whose change rebuilds it, besides the
+                        repository's own ones it includes
+    TurboPackages       (optional) the .bpi files that any project using the precompiled header needs to
+                        link, even if it does not declare them
+    TurboSeparate       (optional) names of .cpp files that are not compiled together with others, because
+                        they clash with them
+
+  Compiling a project needs nothing from the others; linking it does, because it uses their .lib files.
+  That is why all of them compile at once and then link by levels: a project only links with those of
+  earlier levels. TurboPlan works the levels out.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Config Condition="'$(Config)'==''">Debug</Config>
+    <SubProcessesNumber Condition="'$(SubProcessesNumber)'==''">2</SubProcessesNumber>
+    <GlobalOptionFile>$(MSBuildThisFileDirectory)bds.turbo.project.targets</GlobalOptionFile>
+    <_PCHOutput>$(PRJ_OUT_DIR)\$(Platform)\turbo\$(Config)\$([System.IO.Path]::GetFileNameWithoutExtension('$(TurboPCH)')).pch</_PCHOutput>
+    <_Shared>Platform=$(Platform);Config=$(Config);GlobalOptionFile=$(GlobalOptionFile);TurboPCH=$(TurboPCH);TurboPackages=$([MSBuild]::Escape('$(TurboPackages)'));TurboSeparate=$([MSBuild]::Escape('$(TurboSeparate)'));ForceRebuild=$(ForceRebuild)</_Shared>
+  </PropertyGroup>
+
+  <Target Name="Check">
+    <Error Condition="'$(TurboPCH)'=='' Or ('@(TurboGroup)'=='' And '@(TurboProject)'=='')" Text="$(MSBuildProjectFile) has to define TurboPCH and at least one TurboGroup or TurboProject."/>
+    <Error Condition="!Exists('$(TurboPCH)')" Text="The precompiled header $(TurboPCH) does not exist."/>
+    <Error Condition="'$(Platform)'!='Win64x'" Text="BDS turbo only builds Win64x, not $(Platform): the Win32 and Win64 compilers are clang 5, which does not support -fpch-instantiate-templates."/>
+  </Target>
+
+  <!-- What is built and in which order it links. TurboOnly is the only project to build, the path
+       argument of BDS turbo: its path, which needs no levels, or its name. -->
+  <Target Name="Plan" DependsOnTargets="Check">
+    <PropertyGroup>
+      <_OnlyExt>$([System.IO.Path]::GetExtension('$(TurboOnly)'))</_OnlyExt>
+      <_NoPlan Condition="'$(_OnlyExt)'=='.cbproj' And Exists('$(TurboOnly)') And '$(TurboPCHProject)'!=''">true</_NoPlan>
+      <_NoPlan Condition="'$(_NoPlan)'==''">false</_NoPlan>
+    </PropertyGroup>
+    <TurboPlan Groups="@(TurboGroup)" Projects="@(TurboProject)" TurboExclude="@(TurboExclude)" Header="$(TurboPCH)" HeaderOnly="$(_NoPlan)" Only="$(TurboOnly)">
+      <Output TaskParameter="LinkOrder" ItemName="_Planned"/>
+      <Output TaskParameter="CompileOrder" ItemName="_ToCompile"/>
+      <Output TaskParameter="Watch" ItemName="TurboPCHWatch"/>
+      <Output TaskParameter="FirstProject" PropertyName="_FirstProject"/>
+      <Output TaskParameter="OnlyPath" PropertyName="_OnlyPath"/>
+    </TurboPlan>
+    <PropertyGroup>
+      <TurboPCHProject Condition="'$(TurboPCHProject)'==''">$(_FirstProject)</TurboPCHProject>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(TurboOnly)'!=''">
+      <_ToLink Include="$(_OnlyPath)"><Level>0</Level></_ToLink>
+    </ItemGroup>
+    <ItemGroup Condition="'$(TurboOnly)'==''">
+      <_ToLink Include="@(_Planned)"/>
+    </ItemGroup>
+    <Message Importance="normal" Text="  turbo: level %(_ToLink.Level): @(_ToLink->'%(Filename)', ', ')"/>
+  </Target>
+
+  <!-- BDS turbo with the list option. -->
+  <Target Name="List" DependsOnTargets="Plan">
+    <Message Importance="high" Text="Level  Project"/>
+    <Message Importance="high" Text="%(_Planned.Level)      @(_Planned->'%(Filename)  ($([MSBuild]::MakeRelative('$(PRJ_DIR)\', '%(FullPath)')))')"/>
+  </Target>
+
+  <!-- For each project, which libraries of the others it links: from its .cpp files (#pragma link,
+       #pragma comment, USELIB), its .cbproj and the dependencies its .groupproj declares. -->
+  <UsingTask TaskName="TurboPlan" TaskFactory="CodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+    <ParameterGroup>
+      <Groups ParameterType="Microsoft.Build.Framework.ITaskItem[]"/>
+      <Projects ParameterType="Microsoft.Build.Framework.ITaskItem[]"/>
+      <TurboExclude ParameterType="Microsoft.Build.Framework.ITaskItem[]"/>
+      <Header ParameterType="System.String" Required="true"/>
+      <HeaderOnly ParameterType="System.Boolean"/>
+      <Only ParameterType="System.String"/>
+      <LinkOrder ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+      <CompileOrder ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+      <Watch ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+      <FirstProject ParameterType="System.String" Output="true"/>
+      <OnlyPath ParameterType="System.String" Output="true"/>
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Core"/>
+      <Reference Include="System.Xml"/>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.IO"/>
+      <Using Namespace="System.Text"/>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Using Namespace="System.Xml"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var ic = StringComparer.OrdinalIgnoreCase;
+        var latin1 = Encoding.GetEncoding(28591);
+        // The repository's own headers the precompiled one includes: those found from its folder.
+        var seen = new HashSet<string>(ic);
+        var queue = new Queue<string>();
+        queue.Enqueue(Path.GetFullPath(Header));
+        while (queue.Count > 0) {
+          string h = queue.Dequeue();
+          foreach (Match m in Regex.Matches(File.ReadAllText(h, latin1), @"^[ \t]*#[ \t]*include[ \t]*[<""]([^>""\r\n]+)[>""]", RegexOptions.Multiline)) {
+            string r = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(h), m.Groups[1].Value));
+            if (File.Exists(r) && seen.Add(r)) queue.Enqueue(r);
+          }
+        }
+        Watch = seen.Select(v => (ITaskItem)new TaskItem(v)).ToArray();
+        OnlyPath = Only;
+        if (HeaderOnly) return true;
+
+        var excluded = new HashSet<string>((TurboExclude ?? new ITaskItem[0]).Select(f => f.GetMetadata("FullPath")), ic);
+        var paths = new List<string>();
+        var declared = new Dictionary<string, List<string>>(ic);
+        foreach (var g in Groups ?? new ITaskItem[0]) {
+          string path = g.GetMetadata("FullPath");
+          if (!File.Exists(path)) { Log.LogError("{0} does not exist.", path); continue; }
+          var xml = new XmlDocument();
+          xml.Load(path);
+          var projects = xml.GetElementsByTagName("Projects").Cast<XmlElement>().ToList();
+          if (projects.Count == 0) Log.LogError("{0} has no projects.", g.ItemSpec);
+          foreach (var p in projects) {
+            Func<string, string> abs = r => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), r.Trim()));
+            string pr = abs(p.GetAttribute("Include"));
+            if (excluded.Contains(pr)) continue;
+            if (!pr.EndsWith(".cbproj", StringComparison.OrdinalIgnoreCase)) {
+              Log.LogError("{0}, in {1}, is not a C++Builder project: BDS turbo does not build it. Build it first with BDS make and declare it here in TurboExclude.", Path.GetFileName(pr), g.ItemSpec);
+              continue;
+            }
+            paths.Add(pr);
+            foreach (XmlElement d in p.GetElementsByTagName("Dependencies"))
+              foreach (var x in d.InnerText.Split(new[] {';'}, StringSplitOptions.RemoveEmptyEntries).Where(x => x.Trim() != "")) {
+                if (!declared.ContainsKey(pr)) declared[pr] = new List<string>();
+                declared[pr].Add(Path.GetFileNameWithoutExtension(x.Trim()));
+              }
+          }
+        }
+        paths.AddRange((Projects ?? new ITaskItem[0]).Select(m => m.GetMetadata("FullPath")));
+        paths = paths.Distinct(ic).ToList();
+        foreach (var r in paths.Where(r => !File.Exists(r))) Log.LogError("{0} does not exist.", r);
+        foreach (var x in paths.GroupBy(r => Path.GetFileNameWithoutExtension(r), ic).Where(x => x.Count() > 1))
+          Log.LogError("Two projects have the same name, and one would overwrite the .lib of the other: {0}.", String.Join(", ", x));
+        if (Log.HasLoggedErrors) return false;
+
+        var byName = paths.ToDictionary(r => Path.GetFileNameWithoutExtension(r), r => r, ic);
+        var uses = new Dictionary<string, HashSet<string>>(ic);
+        var bytes = new Dictionary<string, long>(ic);
+        var inCpp = new Regex(@"^[ \t]*(?:#[ \t]*pragma[ \t]+(?:link[ \t]+|comment[ \t]*\([ \t]*lib[ \t]*,[ \t]*)|USE(?:LIB|PACKAGE)\w*[ \t]*\([ \t]*)""(?:[^""\r\n]*[\\/])?([^""\\/\r\n]+)\.(?:lib|a|bpi)""", RegexOptions.Multiline | RegexOptions.IgnoreCase);
+        var inProject = new Regex(@"([\w.\-]+)\.(?:lib|a|bpi)\b", RegexOptions.IgnoreCase);
+        foreach (var r in paths) {
+          string name = Path.GetFileNameWithoutExtension(r);
+          var u = new HashSet<string>(ic);
+          string text = File.ReadAllText(r);
+          foreach (Match m in inProject.Matches(text)) u.Add(m.Groups[1].Value);
+          bytes[name] = 0;
+          foreach (Match m in Regex.Matches(text, @"<CppCompile\s+Include=""([^""]+)""", RegexOptions.IgnoreCase)) {
+            string c = m.Groups[1].Value.Replace("&amp;", "&");
+            if (c.Contains("$(") || c.Contains("*")) continue;
+            c = Path.Combine(Path.GetDirectoryName(r), c);
+            if (!File.Exists(c)) continue;
+            string t = File.ReadAllText(c, latin1);
+            bytes[name] += t.Length;
+            foreach (Match l in inCpp.Matches(Regex.Replace(t, @"/\*.*?\*/", "", RegexOptions.Singleline))) u.Add(l.Groups[1].Value);
+          }
+          if (declared.ContainsKey(r)) u.UnionWith(declared[r]);
+          u.Remove(name);
+          u.RemoveWhere(x => !byName.ContainsKey(x));
+          uses[name] = u;
+        }
+        // The level of a project is one more than the highest of those it uses.
+        var level = new Dictionary<string, int>(ic);
+        while (level.Count < uses.Count) {
+          var ready = uses.Keys.Where(k => !level.ContainsKey(k) && uses[k].All(d => level.ContainsKey(d))).ToList();
+          if (ready.Count == 0) {
+            // What is left is the cycle and whatever depends on it: following any of them ends up going round.
+            var trail = new List<string>();
+            string x = uses.Keys.First(k => !level.ContainsKey(k));
+            while (!trail.Contains(x, ic)) { trail.Add(x); x = uses[x].First(d => !level.ContainsKey(d)); }
+            Log.LogError("Some projects link in a circle: {0}. One of them declares a library it should not, in a #pragma link or in its .cbproj.",
+              String.Join(" uses ", trail.SkipWhile(c => !ic.Equals(c, x)).Concat(new[] { x })));
+            return false;
+          }
+          var n = ready.ToDictionary(k => k, k => uses[k].Count == 0 ? 0 : uses[k].Max(d => level[d]) + 1);
+          foreach (var k in ready) level[k] = n[k];
+        }
+        LinkOrder = paths.Select(r => new { r, n = level[Path.GetFileNameWithoutExtension(r)] }).OrderBy(x => x.n)
+          .Select(x => (ITaskItem)new TaskItem(x.r, new Dictionary<string, string> { { "Level", x.n.ToString() } })).ToArray();
+        // The largest ones compile first, so that none is left alone at the end.
+        CompileOrder = paths.OrderByDescending(r => bytes[Path.GetFileNameWithoutExtension(r)]).Select(r => (ITaskItem)new TaskItem(r)).ToArray();
+        FirstProject = LinkOrder[0].ItemSpec;
+        if (String.IsNullOrEmpty(Only) || (File.Exists(Only) && Only.EndsWith(".cbproj", StringComparison.OrdinalIgnoreCase))) return true;
+        // Not the path of a .cbproj: it may be the name of one of the projects.
+        string byPath;
+        if (byName.TryGetValue(Only, out byPath)) { OnlyPath = byPath; return true; }
+        Log.LogError("{0} is neither the path of a .cbproj nor the name of a project. The projects are: {1}.", Only, String.Join(", ", byName.Keys.OrderBy(k => k, ic)));
+        return false;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Always as a DLL, whatever TurboPCHProject is: see _TurboMode in bds.turbo.project.targets. -->
+  <PropertyGroup>
+    <_DllMode>BCC_GenerateDLL=true;BCC_GeneratePackage=false;BCC_GenerateConsoleApp=false;BCC_GenerateWindowsApp=false</_DllMode>
+  </PropertyGroup>
+  <Target Name="Precompile" DependsOnTargets="Plan" Inputs="$(TurboPCH);@(TurboPCHWatch)" Outputs="$(_PCHOutput)">
+    <MSBuild Projects="$(TurboPCHProject)" Targets="MakeOne"
+             Properties="$(_Shared);TurboBuildsPCH=true;CLANG_CompileOnlyPCH=true;BCC_EnableBatchCompilation=false;FileToCompile=$(TurboPCH);$(_DllMode)"/>
+  </Target>
+
+  <Target Name="Compile" DependsOnTargets="Precompile" Condition="'$(TurboOnly)'==''">
+    <MSBuild Projects="@(_ToCompile)" Targets="TurboCompile" BuildInParallel="true"
+             Properties="$(_Shared);SubProcessesNumber=$(SubProcessesNumber)"/>
+  </Target>
+
+  <Target Name="Make" DependsOnTargets="Precompile;Compile" Outputs="%(_ToLink.Level)">
+    <MSBuild Projects="@(_ToLink)" Targets="Make" BuildInParallel="true"
+             Properties="$(_Shared);SubProcessesNumber=$(SubProcessesNumber)"/>
+  </Target>
+
+  <Target Name="Build">
+    <Delete Files="$(_PCHOutput)" Condition="'$(TurboOnly)'==''"/>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Make"
+             Properties="Platform=$(Platform);Config=$(Config);SubProcessesNumber=$(SubProcessesNumber);ForceRebuild=true"/>
+  </Target>
+
+  <!-- BDS turbo with the init option: creates the .turbo.proj file and a draft of the precompiled header. -->
+  <Target Name="Init">
+    <TurboInit Root="$(PRJ_DIR)" Vendor="$(PRJ_VENDOR_DIR)" OutDir="$(PRJ_OUT_DIR)" IDE="$(BDS)" TurboGroup="$(TurboOnly)"/>
+  </Target>
+  <UsingTask TaskName="TurboInit" TaskFactory="CodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+    <ParameterGroup>
+      <Root ParameterType="System.String" Required="true"/>
+      <Vendor ParameterType="System.String" Required="true"/>
+      <OutDir ParameterType="System.String" Required="true"/>
+      <IDE ParameterType="System.String" Required="true"/>
+      <TurboGroup ParameterType="System.String"/>
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Core"/>
+      <Reference Include="System.Xml"/>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.IO"/>
+      <Using Namespace="System.Text"/>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Using Namespace="System.Xml"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var ic = StringComparer.OrdinalIgnoreCase;
+        var latin1 = Encoding.GetEncoding(28591);
+        string root = Path.GetFullPath(Root).TrimEnd('\\');
+        string proj = Path.Combine(root, Path.GetFileName(root) + ".turbo.proj");
+        string pch = Path.Combine(root, "turboPCH.h");
+        var present = Directory.GetFiles(root, "*.turbo.proj").Concat(new[] { pch }.Where(File.Exists)).ToList();
+        if (present.Count > 0) { Log.LogError("{0} already exists: delete it first to start again.", String.Join(" and ", present)); return false; }
+
+        // Everything in the repository, except third-party code, build output and hidden folders.
+        var skip = new HashSet<string>(new[] { Vendor, OutDir }.Select(d => Path.GetFullPath(d).TrimEnd('\\')), ic);
+        var files = new List<string>();
+        var queue = new Queue<string>();
+        queue.Enqueue(root);
+        while (queue.Count > 0) {
+          string d = queue.Dequeue();
+          files.AddRange(Directory.GetFiles(d));
+          foreach (var s in Directory.GetDirectories(d))
+            if (!skip.Contains(s) && !Path.GetFileName(s).StartsWith(".") && !ic.Equals(Path.GetFileName(s), "__history") && !ic.Equals(Path.GetFileName(s), "__recovery")) queue.Enqueue(s);
+        }
+        Func<string, string> rel = r => r.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase) ? r.Substring(root.Length + 1) : r;
+        var groups = String.IsNullOrEmpty(TurboGroup) ? files.Where(f => f.EndsWith(".groupproj", StringComparison.OrdinalIgnoreCase)).ToList() : new List<string> { Path.GetFullPath(TurboGroup) };
+        var projects = new List<string>();
+        var excluded = new List<string>();
+        foreach (var g in groups) {
+          var xml = new XmlDocument();
+          xml.Load(g);
+          foreach (XmlElement p in xml.GetElementsByTagName("Projects")) {
+            string r = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(g), p.GetAttribute("Include")));
+            bool usable = r.EndsWith(".cbproj", StringComparison.OrdinalIgnoreCase) && File.Exists(r) && Regex.IsMatch(File.ReadAllText(r), @"<Platform value=""Win64x"">True", RegexOptions.IgnoreCase);
+            (usable ? projects : excluded).Add(r);
+          }
+        }
+        bool loose = groups.Count == 0;
+        if (loose) projects = files.Where(f => f.EndsWith(".cbproj", StringComparison.OrdinalIgnoreCase)).ToList();
+        projects = projects.Distinct(ic).ToList();
+        excluded = excluded.Distinct(ic).ToList();
+        if (projects.Count == 0) { Log.LogError("There is no .cbproj with the Win64x platform in {0}.", root); return false; }
+
+        // Which third-party headers each project uses, also through its own ones. When a name is in
+        // both places, <x> is the third-party one and "x" the repository's own.
+        var known = new HashSet<string>(ic);
+        foreach (var d in new[] { Path.Combine(IDE, "include"), Vendor }.Where(Directory.Exists))
+          foreach (var f in Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)) known.Add(Path.GetFileName(f));
+        var own = files.GroupBy(f => Path.GetFileName(f), ic).ToDictionary(x => x.Key, x => x.First(), ic);
+        var includes = new Dictionary<string, List<string>>(ic);
+        Func<string, List<string>> read = f => {
+          List<string> l;
+          if (!includes.TryGetValue(f, out l)) {
+            string t = Regex.Replace(File.ReadAllText(f, latin1), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            l = Regex.Matches(t, @"^[ \t]*#[ \t]*include[ \t]*([<""][^>""\r\n]+)[>""]", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value.Trim().Replace('\\', '/')).ToList();
+            includes[f] = l;
+          }
+          return l;
+        };
+        // What some files reach: own headers go to visited, third-party ones to its.
+        Action<IEnumerable<string>, HashSet<string>, HashSet<string>> walk = (start, visited, its) => {
+          var q = new Queue<string>(start);
+          while (q.Count > 0) {
+            string f = q.Dequeue();
+            if (!visited.Add(f)) continue;
+            foreach (var inc in read(f)) {
+              string ownHeader, i = inc.Substring(1);
+              if (!(inc[0] == '<' && known.Contains(Path.GetFileName(i))) && own.TryGetValue(Path.GetFileName(i), out ownHeader)) q.Enqueue(ownHeader);
+              else if (Regex.IsMatch(i, @"(\.h|\.hpp|\.hxx|/\w+|^\w+)$", RegexOptions.IgnoreCase)) its.Add(i);
+            }
+          }
+        };
+        var useCount = new Dictionary<string, int>(ic);
+        var sharedCount = new Dictionary<string, int>(ic);
+        foreach (var m in projects) {
+          string text = File.ReadAllText(m);
+          Func<string, List<string>> items = kind => Regex.Matches(text, "<" + kind + @"\s+Include=""([^""$*]+)""", RegexOptions.IgnoreCase).Cast<Match>()
+            .Select(x => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(m), x.Groups[1].Value.Replace("&amp;", "&")))).Where(File.Exists).ToList();
+          var itsPCH = new HashSet<string>(ic);
+          walk(items("PCHCompile"), itsPCH, new HashSet<string>(ic));
+          foreach (var f in itsPCH) sharedCount[f] = (sharedCount.ContainsKey(f) ? sharedCount[f] : 0) + 1;
+          var its = new HashSet<string>(ic);
+          walk(items("CppCompile").Concat(items("PCHCompile")), new HashSet<string>(ic), its);
+          foreach (var i in its) useCount[i] = (useCount.ContainsKey(i) ? useCount[i] : 0) + 1;
+        }
+        int threshold = projects.Count == 1 ? 1 : Math.Max(2, (projects.Count + 3) / 4);
+        // When the projects' precompiled headers share a header of the repository, start from it: the code
+        // already counts on what it defines.
+        string shared = sharedCount.Where(c => c.Value >= threshold).OrderByDescending(c => c.Value).Select(c => c.Key).FirstOrDefault();
+        var already = new HashSet<string>(ic);
+        if (shared != null) walk(new[] { shared }, new HashSet<string>(ic), already);
+        // The VCL brings System and SysInit; including them separately can change which names are visible.
+        var chosen = useCount.Where(u => u.Value >= threshold && !already.Contains(u.Key) && !Regex.IsMatch(u.Key, @"pshpack|poppack|^(System|SysInit)\.hpp$", RegexOptions.IgnoreCase))
+          .OrderByDescending(u => ic.Equals(u.Key, "vcl.h") || ic.Equals(u.Key, "fmx.h")).ThenByDescending(u => u.Value).ThenBy(u => u.Key, ic).ToList();
+
+        var h = new StringBuilder();
+        h.Append("// The precompiled header of BDS turbo, shared by all the projects. It is a draft: review it.\r\n");
+        h.AppendFormat("// It has the third-party headers that {0} projects or more, out of {1}, use, the most used first.\r\n", threshold, projects.Count);
+        h.Append("//  - Add third-party headers only: your own may depend on macros that change in each project.\r\n");
+        h.Append("//  - If one needs another before it, or a #define, change the order or add it.\r\n");
+        h.Append("//  - Add any that is slow to compile, even if few use it; remove any that gets in the way.\r\n\r\n");
+        if (shared != null) h.AppendFormat("#include \"{0}\"  // the precompiled header {1} already share\r\n", rel(shared), sharedCount[shared]);
+        foreach (var u in chosen) {
+          bool found = known.Count == 0 || known.Contains(Path.GetFileName(u.Key));
+          h.AppendFormat("{0}#include <{1}>  // {2}{3}\r\n", found ? "" : "//", u.Key, u.Value, found ? "" : ", not found");
+        }
+        File.WriteAllText(pch, h.ToString());
+
+        Func<string, string> esc = x => System.Security.SecurityElement.Escape(rel(x));
+        // The properties are split: MSBuild would replace them right here.
+        var p2 = new StringBuilder();
+        p2.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<!-- What BDS turbo needs to know about this repository. What else it takes, in bds.turbo.targets. -->\r\n");
+        p2.Append("<Project DefaultTargets=\"Make\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\r\n  <PropertyGroup>\r\n");
+        p2.Append("    <TurboPCH>$" + "(PRJ_DIR)\\turboPCH.h</TurboPCH>\r\n  </PropertyGroup>\r\n\r\n  <ItemGroup>\r\n");
+        foreach (var x in loose ? projects : groups) p2.AppendFormat("    <{0} Include=\"{1}\"/>\r\n", loose ? "TurboProject" : "TurboGroup", esc(x));
+        p2.Append("  </ItemGroup>\r\n");
+        if (excluded.Count > 0) {
+          p2.Append("\r\n  <!-- Not C++Builder, or without Win64x: if another one needs them, build them first with BDS make. -->\r\n  <ItemGroup>\r\n");
+          foreach (var x in excluded) p2.AppendFormat("    <TurboExclude Include=\"{0}\"/>\r\n", esc(x));
+          p2.Append("  </ItemGroup>\r\n");
+        }
+        p2.Append("\r\n  <Import Project=\"bds.turbo.targets\"/>\r\n</Project>\r\n");
+        File.WriteAllText(proj, p2.ToString(), new UTF8Encoding(false));
+        Log.LogMessage(MessageImportance.High, "Created {0}: {1} projects in {2} groups{3}.", rel(proj), projects.Count, groups.Count, excluded.Count == 0 ? "" : ", and " + excluded.Count + " projects excluded");
+        Log.LogMessage(MessageImportance.High, "Created {0}: {1} headers. Review it and run BDS turbo.", rel(pch), chosen.Count + (shared == null ? 0 : 1));
+        return true;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- BDS turbo runs it when the build fails: it reads the errors and says what to change. -->
+  <Target Name="Explain">
+    <TurboExplain Errors="$(TurboErrors)" ProjectFile="$(MSBuildProjectFile)" Libraries="$(BDS)\lib\win64x\release;$(PRJ_VENDOR_DIR)" Unified="$(PRJ_OUT_DIR)\$(Platform)\turbo\$(Config)"/>
+  </Target>
+  <UsingTask TaskName="TurboExplain" TaskFactory="CodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+    <ParameterGroup>
+      <Errors ParameterType="System.String" Required="true"/>
+      <ProjectFile ParameterType="System.String" Required="true"/>
+      <Libraries ParameterType="System.String[]" Required="true"/>
+      <Unified ParameterType="System.String" Required="true"/>
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Core"/>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.IO"/>
+      <Using Namespace="System.Text"/>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        if (!File.Exists(Errors)) return true;
+        var ic = StringComparer.OrdinalIgnoreCase;
+        var latin1 = Encoding.GetEncoding(28591);
+        string text = File.ReadAllText(Errors);
+        Func<string, List<string>> find = r => Regex.Matches(text, r, RegexOptions.IgnoreCase | RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).Distinct(ic).ToList();
+
+        // A unit missing at link time: which package has it. Its name is in the symbols, 6System4Math.
+        var missing = find(@"Could not locate the file '([\w.]+)\.o'");
+        if (missing.Count > 0) {
+          var bpis = Libraries.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.bpi", SearchOption.AllDirectories))
+            .GroupBy(f => Path.GetFileName(f), ic).Select(x => x.First()).ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f, latin1));
+          foreach (var f in missing) {
+            string mark = String.Concat(f.Split('.').Select(x => x.Length + x));
+            Func<string, List<string>> having = z => bpis.Where(b => b.Value.IndexOf(z, StringComparison.OrdinalIgnoreCase) >= 0).Select(b => b.Key).ToList();
+            var found = having(mark + "14initialization");   // exported by the package that contains the unit
+            if (found.Count == 0) found = having(mark);
+            Log.LogMessage(MessageImportance.High, found.Count == 0 ? "FIX: the precompiled header brings {0} and no .bpi contains it. Remove its header from TurboPCH."
+              : "FIX: the precompiled header brings {0}, and the project does not link its package. In {1}, add to TurboPackages: {2}", f, ProjectFile, String.Join(" or ", found));
+          }
+        }
+        // Sources that clash when compiled together. The error shows in one of them or in a header it includes.
+        var groups = Directory.Exists(Unified) ? Directory.GetFiles(Unified, "*_??.cpp", SearchOption.AllDirectories).SelectMany(g => Regex.Matches(File.ReadAllText(g), "#include \"([^\"]+)\"").Cast<Match>().Select(m => m.Groups[1].Value)) : new string[0];
+        var unified = new HashSet<string>(groups.Select(g => Path.GetFileName(g)), ic);
+        foreach (var f in find(@"([^\\/\s:(]+\.cpp)[^\r\n]*error[^\r\n]*(?:redefinition|ambiguous|conflicting types|redeclared|different kind of symbol)").Where(f => unified.Contains(f)))
+          Log.LogMessage(MessageImportance.High, "FIX: {0} clashes with another source compiled together with it. If it compiles with BDS make, in {1}, add to TurboSeparate: {0}", f, ProjectFile);
+        // A .lib of the repository that does not exist yet: the plan missed that dependency.
+        foreach (var f in find(@"(?:unable to open|could not open|unable to find|could not locate)[^\r\n]*?([\w.\-]+)\.lib\b"))
+          Log.LogMessage(MessageImportance.High, "FIX: {0}.lib is missing. If {0} is one of the projects, declare that this one needs it in the dependencies of the group (in the IDE, Project, Dependencies).", f);
+        return true;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+</Project>
