@@ -267,7 +267,7 @@ function Publish-Release {
     if ($DryRun) {
         Write-DryRun "git checkout $DefaultBranch"
         Write-DryRun "git pull origin $DefaultBranch"
-        Write-DryRun "git merge $currentBranch --no-ff -m 'Merge branch ''$currentBranch'' for release $version'"
+        Write-DryRun "git merge $currentBranch --ff-only"
         Write-DryRun "git tag -a $tag -m 'Release $version'"
         Write-DryRun "git push origin $DefaultBranch"
         Write-DryRun "git push origin $tag"
@@ -288,7 +288,8 @@ function Publish-Release {
         Write-Host "  Mergeando $currentBranch -> $DefaultBranch..." -ForegroundColor Cyan
         Invoke-Git checkout $DefaultBranch
         Invoke-Git pull origin $DefaultBranch
-        Invoke-Git merge $currentBranch --no-ff -m "Merge branch '$currentBranch' for release $version"
+        # Un repo puede exigir historia lineal en main y rechazar un commit de merge.
+        Invoke-Git merge $currentBranch --ff-only
 
         Write-Host "  Creando tag $tag..." -ForegroundColor Cyan
         Invoke-Git tag -a $tag -m "Release $version"
